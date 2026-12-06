@@ -40,6 +40,7 @@ def test_active_cells():
     assert active_cells([a, b]).tolist() == [[False, True], [False, True]]
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # the daytime scope has no busy cell, so its means are empty
 def test_score_errors_ignore_inactive_cells_and_split_daytime():
     active = np.array([[True, True], [True, False]])
     true = np.zeros((2, 2, 2))

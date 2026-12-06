@@ -132,6 +132,23 @@ Step B: only after Abel types "go" in this same session.
 6. No changes after this run, whatever the numbers are. If the CNN loses, that is the result.
 7. End with "✅ DONE" and the full results.
 
+## Phase 6 decisions (planning chat, Dec 6 2026)
+Phase 5 results are final. No results file and nothing that would change a result is touched.
+1. README.md for a recruiter first and an engineer second. Plain, simple language, no em dashes or semicolons, every number from a committed results file.
+   - Top: one-line summary, the story (team case competition idea, rebuilt solo and measured properly), the headline test results in plain words, one figure.
+   - Then: data and credits (ODbL credit line for adsb.lol and OpenStreetMap), method (grid, baselines, U-Net CNN, routing on the OSM taxi graph, the oracle), the full test-day tables from results/phase5_test.md, and a short validation section.
+   - Explain why RMSE is the main metric (all zeros wins on plain MAE because about 90% of cells are empty).
+   - Lead with the hour-block bootstrap intervals and mention the per-sample ones.
+   - Honest limits: simulation only, no taxi time claims. Scoring uses one 5-minute map, so the oracle is only "best" on that measure. The last part of each route is snapped to the stand (median 84 m) because OSM has no gate lead-in lines. About 27% of landings are dropped (remote stands, traces that end while moving, high-speed exits under west flow, see the D4 finding). Parked aircraft mostly don't show. The vehicle filter drops about 3% of points that have no aircraft type. Bootstrap intervals assume hours are independent. Only 31 days in one season. Validation days were used for early stopping and picking settings.
+   - How to run it (download, grids, baselines, CNN, routing, phase 5) and how to run the tests.
+2. Figures: the existing grid sanity plot and the test example route map, plus one bar chart of share of oracle gain per planner on the test days, made from results/phase5_test.json, saved to results/.
+3. Southwest band: quick check of the active cells with no OSM taxiway (around lon -79.665 to -79.64, lat 43.665 to 43.672) by plotting the points there. Explained in the README if clear, otherwise listed as unknown. No change to any result.
+4. CI: a GitHub Actions workflow that installs requirements (CPU PyTorch) and runs all tests on every push. Tests must not need the data folder. CI badge in the README once it passes.
+5. Silence the 3 empty-slice RuntimeWarnings in the scoring test only. scripts/scoring.py is not changed.
+6. MIT LICENSE for the code (the data keeps its ODbL credit). Repo description and topics set with gh if it is installed and logged in, otherwise the text is given to paste.
+7. Commit with Clive as the only author, no co-author lines, and push. Check that CI passes on GitHub.
+8. End with "✅ DONE": the CI result, the README headline numbers and the results file each came from, the southwest band finding, and anything that looked off.
+
 ## Routing setup
 - Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
 - For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.

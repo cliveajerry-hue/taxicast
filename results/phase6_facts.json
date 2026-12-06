@@ -1,0 +1,49 @@
+{
+  "days": "train and validation days only, test days not loaded",
+  "empty_share_of_scored_cells": {
+    "train": 0.9121471101818127,
+    "val": 0.9110919302801385,
+    "note": "share of (5-minute map, scored cell) pairs with no aircraft; scored cells = cells with an aircraft in any train day"
+  },
+  "points_with_no_aircraft_type": {
+    "share_of_all_ground_points": 0.026495942671889736,
+    "share_of_transponder_points": 0.041590217582661335,
+    "note": "ICAO transponder points with no aircraft type. The vehicle filter drops them."
+  },
+  "southwest_band": {
+    "box_lat_lat_lon_lon": [
+      43.665,
+      43.672,
+      -79.665,
+      -79.64
+    ],
+    "aircraft_points": 86,
+    "visits": [
+      {
+        "day": "2026-11-14",
+        "icao": "89649d",
+        "points": 48,
+        "type": "A388",
+        "reg": "A6-API",
+        "callsign": "ETD7MF"
+      },
+      {
+        "day": "2026-11-24",
+        "icao": "c05858",
+        "points": 1,
+        "type": "B763",
+        "reg": "C-GHLV",
+        "callsign": "ACA7333"
+      },
+      {
+        "day": "2026-11-29",
+        "icao": "896407",
+        "points": 37,
+        "type": "A388",
+        "reg": "A6-APD",
+        "callsign": "ETD7MF"
+      }
+    ],
+    "finding": "Almost all points come from two Airbus A380 arrivals on the same flight (ETD7MF), Nov 14 (train) and Nov 29 (validation). The Nov 14 landing runs parallel to runway 05/23 but about 1 km south-east of it. The Nov 29 landing is still at 95 kt past the end of runway 23. Both then taxi where OSM has no runway or taxiway. Their departures later the same day follow the normal runway 23 path. Most likely bad positions in those two arrival traces, not a real taxi route. Not proven."
+  }
+}
