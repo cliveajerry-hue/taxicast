@@ -63,6 +63,14 @@ Plot one day's ground points over the OSM taxiway map.
 6. Grid arrays are saved outside git (data/grids). A small summary file is committed (results/phase1_summary.json).
 7. Tests cover the day boundary, vehicle filter, gridding and split.
 
+## Phase 2 decisions (planning chat, Dec 6 2026)
+1. Sanity plot first: 3 or 4 grid frames from a busy daytime period on a train day, drawn over the OSM taxiway map, to check that cells line up with taxiways. Image committed to results/.
+2. Feeder outages: any 5-minute bin between 7 am and 11 pm local with zero aircraft in the whole grid is an outage. The same rule applies to every split. Every training sample and every scored sample whose input window or target touches an outage bin is dropped. The number dropped per split is reported.
+3. Forecast setup: input is the last 6 maps (30 minutes), target is the map 10 minutes ahead (2 bins after the last input). Samples stay inside one local day.
+4. One shared scoring module (scripts/scoring.py) used by every model, now and in Phase 3. Metrics: mean absolute error per cell, scored only on cells that are ever active in the training days, plus hotspot precision and recall for the top 10 busiest cells. Two scopes: all hours, and daytime only (7 am to 11 pm local).
+5. Baselines: persistence (next = current), time-of-day average from the train days, and one shared ridge regression over all cells using each cell's recent values and its neighbours. An all-zeros model is the sanity floor. The ridge is solved in closed form with NumPy (normal equations summed day by day), so scikit-learn is not needed.
+6. Results on validation days committed to results/ as JSON plus a short markdown table. Tests cover the masking rule and the scoring module.
+
 ## Routing setup
 - Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
 - For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.

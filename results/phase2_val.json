@@ -1,0 +1,106 @@
+{
+  "split": "val",
+  "days": [
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "setup": {
+    "input_bins": 6,
+    "lead_bins": 2,
+    "bin_min": 5,
+    "top_k": 10,
+    "daytime_bins": [
+      36,
+      228
+    ],
+    "active_cells": 1433,
+    "ridge_alpha": 1.0,
+    "ridge_features": "own cell and 8 neighbours x 6 input maps, plus intercept"
+  },
+  "masking": {
+    "train": {
+      "days": 21,
+      "outage_bins": 7,
+      "samples_possible": 5901,
+      "samples_kept": 5880,
+      "samples_dropped": 21
+    },
+    "val": {
+      "days": 5,
+      "outage_bins": 0,
+      "samples_possible": 1405,
+      "samples_kept": 1405,
+      "samples_dropped": 0
+    }
+  },
+  "ridge_weights_own_cell_by_input_oldest_first": [
+    0.0848,
+    0.0861,
+    0.1021,
+    0.115,
+    0.1453,
+    0.2075
+  ],
+  "ridge_intercept": 0.0253,
+  "results": {
+    "all_zeros": {
+      "all_hours": {
+        "mae": 0.14133651871369574,
+        "hot_precision": null,
+        "hot_recall": 0.0,
+        "samples": 1405
+      },
+      "daytime": {
+        "mae": 0.17907798325191904,
+        "hot_precision": null,
+        "hot_recall": 0.0,
+        "samples": 960
+      }
+    },
+    "persistence": {
+      "all_hours": {
+        "mae": 0.15771407568920687,
+        "hot_precision": 0.23899512560929884,
+        "hot_recall": 0.23915653609485216,
+        "samples": 1405
+      },
+      "daytime": {
+        "mae": 0.19659804605722261,
+        "hot_precision": 0.24177083333333332,
+        "hot_recall": 0.24177083333333332,
+        "samples": 960
+      }
+    },
+    "time_of_day_mean": {
+      "all_hours": {
+        "mae": 0.18328776995347634,
+        "hot_precision": 0.20626334519572953,
+        "hot_recall": 0.2174696082845565,
+        "samples": 1405
+      },
+      "daytime": {
+        "mae": 0.2294364483988524,
+        "hot_precision": 0.2146875,
+        "hot_recall": 0.2146875,
+        "samples": 960
+      }
+    },
+    "ridge": {
+      "all_hours": {
+        "mae": 0.1654610336032142,
+        "hot_precision": 0.29430604982206404,
+        "hot_recall": 0.3102956626144379,
+        "samples": 1405
+      },
+      "daytime": {
+        "mae": 0.19885715229242706,
+        "hot_precision": 0.31302083333333336,
+        "hot_recall": 0.31302083333333336,
+        "samples": 960
+      }
+    }
+  }
+}
