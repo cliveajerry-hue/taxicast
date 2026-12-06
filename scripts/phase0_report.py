@@ -15,6 +15,7 @@ import pandas as pd
 import requests
 
 from scripts.download_day import YYZ_BOX
+from scripts.grids import is_vehicle
 
 OSM_CACHE = Path("data/osm/yyz.json")
 RESULTS = Path("results")
@@ -67,8 +68,7 @@ def main(path):
     ways = [e for e in els if e["type"] == "way"]
     taxi = [w for w in ways if w["tags"]["aeroway"] in ("taxiway", "taxilane")]
 
-    # Ground vehicles (tugs, trucks) send adsb_icao_nt or type SERV. Keep real aircraft only.
-    vehicle = (df.source != "adsb_icao") | df.type.isna() | (df.type == "SERV")
+    vehicle = is_vehicle(df)
     n_vehicles, n_vehicle_points = df[vehicle].icao.nunique(), int(vehicle.sum())
     df = df[~vehicle].sort_values(["icao", "ts"])
     gap = df.groupby("icao")["ts"].diff().dt.total_seconds()

@@ -76,26 +76,53 @@ def extract(fileobj):
     return df, n_files
 
 
-def part_urls(date):
-    tag = f"v{date}-planes-readsb-prod-0"
-    r = requests.get(f"https://api.github.com/repos/{REPO}/releases/tags/{tag}", timeout=30)
-    r.raise_for_status()
-    return sorted(a["browser_download_url"] for a in r.json()["assets"])
+def releases():
+    """All releases of the year: {tag: (sorted part urls, total bytes)}. One paged listing keeps us under the API limit."""
+    out, page = {}, 1
+    while True:
+        r = requests.get(f"https://api.github.com/repos/{REPO}/releases",
+                         params={"per_page": 100, "page": page}, timeout=60)
+        if r.status_code == 422:  # GitHub lists only the newest 1000 releases. Ours are recent, pick_release flags a gap.
+            return out
+        r.raise_for_status()
+        if not r.json():
+            return out
+        for rel in r.json():
+            a = rel["assets"]
+            out[rel["tag_name"]] = (sorted(x["browser_download_url"] for x in a), sum(x["size"] for x in a))
+        page += 1
 
 
-def main(date):
-    urls = part_urls(date)
+def pick_release(date, rels):
+    """Prod, unless it is much smaller than staging (adsb.lol README: ignore a much smaller one)."""
+    prod = rels.get(f"v{date}-planes-readsb-prod-0")
+    staging = rels.get(f"v{date}-planes-readsb-staging-0")
+    if prod and (not staging or prod[1] >= 0.9 * staging[1]):
+        return "prod", prod
+    if staging:
+        return "staging", staging
+    raise LookupError(f"no release for {date}")
+
+
+def download(date, rels):
+    kind, (urls, size) = pick_release(date, rels)
     stream = ChainedStream(urls)
     t0 = time.time()
     df, n_files = extract(stream)
     secs = time.time() - t0
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out = OUT_DIR / f"{date.replace('.', '-')}.parquet"
-    df.to_parquet(out, index=False)
-    print(json.dumps({"date": date, "parts": len(urls), "downloaded_gb": round(stream.bytes_read / 1e9, 2),
-                      "minutes": round(secs / 60, 1), "aircraft_files": n_files,
-                      "ground_points": len(df), "ground_aircraft": df["icao"].nunique(),
-                      "parquet_mb": round(out.stat().st_size / 1e6, 2)}))
+    tmp = out.with_suffix(".tmp")
+    df.to_parquet(tmp, index=False)
+    tmp.replace(out)  # a half-written file never looks like a finished day
+    return {"date": date, "release": kind, "parts": len(urls), "release_gb": round(size / 1e9, 2),
+            "downloaded_gb": round(stream.bytes_read / 1e9, 2), "minutes": round(secs / 60, 1),
+            "aircraft_files": n_files, "ground_points": len(df), "ground_aircraft": df["icao"].nunique(),
+            "parquet_mb": round(out.stat().st_size / 1e6, 2)}
+
+
+def main(date):
+    print(json.dumps(download(date, releases())))
 
 
 if __name__ == "__main__":

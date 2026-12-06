@@ -54,6 +54,15 @@ Plot one day's ground points over the OSM taxiway map.
 **Metrics:** mean absolute error per cell, plus hotspot precision and recall (did it find the top 10 busiest cells?). Every model scored the same way on the same days.
 **Honesty rules:** test days used once, with a frozen setup. If the CNN doesn't beat the baselines, that's the result and it gets written up (same as the AlertSense LSTM).
 
+## Phase 1 decisions (planning chat, Dec 5 2026)
+1. Day boundary is 4 am Toronto time (09:00 UTC). Each local day uses two UTC files. DST ended Nov 1, so the offset is the same for every day.
+2. Download UTC days 2026-11-04 to 2026-12-05. That gives 31 local days, Nov 4 to Dec 4. Use prod unless it is much smaller than staging for that day (adsb.lol README). The download is resumable: it skips days already saved, retries network errors and logs each day's stats.
+3. Ground vehicles (non-transponder ADS-B, no aircraft type, or type SERV) are filtered out by a tested function. The raw Parquet keeps them.
+4. Grid box is the active area: lon -79.667 to -79.596, lat 43.657 to 43.696. 64x64 grid, 5-minute bins. Each cell counts distinct aircraft.
+5. Split by time: first 21 local days train (Nov 4 to Nov 24), next 5 validation (Nov 25 to Nov 29), last 5 test (Nov 30 to Dec 4). The split lives in scripts/config.py, which refuses to hand out test days unless TAXICAST_FINAL_RUN=1 (final run only).
+6. Grid arrays are saved outside git (data/grids). A small summary file is committed (results/phase1_summary.json).
+7. Tests cover the day boundary, vehicle filter, gridding and split.
+
 ## Routing setup
 - Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
 - For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.
