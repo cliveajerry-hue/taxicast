@@ -45,15 +45,25 @@ def local_day_points(day, ground_dir=GROUND_DIR):
     return df.drop_duplicates(["icao", "ts"])  # traces near midnight can sit in both UTC files
 
 
+def in_box(lat, lon):
+    lat0, lat1, lon0, lon1 = GRID_BOX
+    return (lat >= lat0) & (lat < lat1) & (lon >= lon0) & (lon < lon1)
+
+
+def cell_rc(lat, lon):
+    """Grid row and column of points inside the box. Row 0 is the north edge."""
+    lat0, lat1, lon0, lon1 = GRID_BOX
+    r = ((lat1 - np.asarray(lat)) / (lat1 - lat0) * GRID_N).astype(int).clip(0, GRID_N - 1)
+    c = ((np.asarray(lon) - lon0) / (lon1 - lon0) * GRID_N).astype(int).clip(0, GRID_N - 1)
+    return r, c
+
+
 def to_grid(df, day):
     """Count distinct aircraft per (5-min bin, row, col). Row 0 is the north edge. Points outside the box or day are dropped."""
-    lat0, lat1, lon0, lon1 = GRID_BOX
     start = day_start(day)
-    df = df[(df.lat >= lat0) & (df.lat < lat1) & (df.lon >= lon0) & (df.lon < lon1)
-            & (df.ts >= start) & (df.ts < start + pd.Timedelta(days=1))]
+    df = df[in_box(df.lat, df.lon) & (df.ts >= start) & (df.ts < start + pd.Timedelta(days=1))]
     t = ((df.ts - start) // pd.Timedelta(minutes=BIN_MIN)).to_numpy()
-    r = ((lat1 - df.lat) / (lat1 - lat0) * GRID_N).astype(int).clip(0, GRID_N - 1).to_numpy()
-    c = ((df.lon - lon0) / (lon1 - lon0) * GRID_N).astype(int).clip(0, GRID_N - 1).to_numpy()
+    r, c = cell_rc(df.lat, df.lon)
     cells = pd.DataFrame({"t": t, "r": r, "c": c, "icao": df.icao.to_numpy()}).drop_duplicates()
     g = np.zeros((N_BINS, GRID_N, GRID_N), dtype=np.uint8)
     np.add.at(g, (cells.t, cells.r, cells.c), 1)

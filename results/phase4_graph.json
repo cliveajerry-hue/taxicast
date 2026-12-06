@@ -1,0 +1,39 @@
+{
+  "seg_m": 25,
+  "kinds": [
+    "taxiway",
+    "taxilane",
+    "runway"
+  ],
+  "km_by_kind": {
+    "taxiway": 75.1,
+    "taxilane": 10.65,
+    "runway": 15.24
+  },
+  "all_ways": {
+    "nodes": 5607,
+    "edges": 6038,
+    "length_km": 100.99,
+    "pieces": 4,
+    "largest_share_of_nodes": 0.9925,
+    "largest_share_of_length": 0.9965,
+    "other_pieces_length_m": [
+      216,
+      94,
+      41
+    ]
+  },
+  "taxiways_and_taxilanes_only": {
+    "nodes": 5019,
+    "edges": 5369,
+    "length_km": 85.75,
+    "pieces": 4,
+    "largest_share_of_nodes": 0.9916,
+    "largest_share_of_length": 0.9959,
+    "other_pieces_length_m": [
+      216,
+      94,
+      41
+    ]
+  }
+}

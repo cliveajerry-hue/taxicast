@@ -1,0 +1,457 @@
+{
+  "split": "val",
+  "days": [
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "setup": {
+    "arrival": "visit (gaps under 10 min) whose first point is over 40 kt",
+    "exit": "first point under 40 kt, within 50 m of a runway node",
+    "end": "last point of the visit, 5 kt or less, within 75 m of an OSM gate or stand, snapped to a taxi node within 150 m",
+    "timing": "exit in bin b: forecast inputs b-6 .. b-1, target and scored map b+1",
+    "scoring_map": "real grid of bin b+1 with the routed aircraft removed",
+    "congestion_unit": "aircraft-km: km of route in each cell x other aircraft in that cell, summed",
+    "forecast_maps": "persistence (map b-1), ridge, CNN mean of 3 seeds, all zero outside cells active in train days",
+    "runway_rule": "runway edges only from the exit, on the landing runway, in the direction of travel",
+    "weights_tried": [
+      0.5,
+      1,
+      2,
+      5,
+      10,
+      20
+    ],
+    "weight_rule": "largest weight whose oracle routes are at most 5% longer than shortest in total",
+    "chosen_weight": 0.5
+  },
+  "arrivals": {
+    "landing_visits": 2099,
+    "used": 1571,
+    "dropped": {
+      "exit_not_near_runway": 46,
+      "end_not_near_gate": 240,
+      "end_not_stopped": 218,
+      "end_too_far_from_taxi_graph": 23,
+      "no_path": 1
+    },
+    "used_per_day": {
+      "2026-11-25": 296,
+      "2026-11-26": 300,
+      "2026-11-27": 343,
+      "2026-11-28": 284,
+      "2026-11-29": 348
+    },
+    "exit_snap_m_median_p90_max": [
+      5.9,
+      10.4,
+      14.2
+    ],
+    "end_snap_m_median_p90_max": [
+      83.7,
+      110.6,
+      149.3
+    ]
+  },
+  "results": {
+    "shortest": {
+      "mean_congestion_aircraft_km": 1.4976420359617102,
+      "mean_length_m": 2798.276280751026,
+      "mean_extra_m": 0.0,
+      "extra_distance_pct": 0.0,
+      "share_route_changed": 0.0,
+      "share_less_congestion": 0.0,
+      "share_more_congestion": 0.0,
+      "share_of_oracle_gain": 0.0
+    },
+    "persistence": {
+      "mean_congestion_aircraft_km": 1.1742627840669007,
+      "mean_length_m": 2871.313925670314,
+      "mean_extra_m": 73.03764491928833,
+      "extra_distance_pct": 2.6100941290788215,
+      "share_route_changed": 0.6072565245066837,
+      "share_less_congestion": 0.4322087842138765,
+      "share_more_congestion": 0.12539783577339275,
+      "share_of_oracle_gain": 0.5316060063055513
+    },
+    "ridge": {
+      "mean_congestion_aircraft_km": 1.1149152039078534,
+      "mean_length_m": 2837.6736046972096,
+      "mean_extra_m": 39.397323946182865,
+      "extra_distance_pct": 1.4079140153955727,
+      "share_route_changed": 0.576702737110121,
+      "share_less_congestion": 0.44621260343730107,
+      "share_more_congestion": 0.07383831954169319,
+      "share_of_oracle_gain": 0.6291680171253189
+    },
+    "cnn": {
+      "mean_congestion_aircraft_km": 1.0990217801314968,
+      "mean_length_m": 2837.8509353105387,
+      "mean_extra_m": 39.574654559512474,
+      "extra_distance_pct": 1.4142511528165036,
+      "share_route_changed": 0.5582431572246976,
+      "share_less_congestion": 0.44557606619987267,
+      "share_more_congestion": 0.06492679821769573,
+      "share_of_oracle_gain": 0.6552953567451748
+    },
+    "oracle": {
+      "mean_congestion_aircraft_km": 0.8893357940097698,
+      "mean_length_m": 2864.3277275319388,
+      "mean_extra_m": 66.05144678091273,
+      "extra_distance_pct": 2.3604333580380166,
+      "share_route_changed": 0.5957988542329726,
+      "share_less_congestion": 0.5957988542329726,
+      "share_more_congestion": 0.0,
+      "share_of_oracle_gain": 1.0
+    }
+  },
+  "weight_sweep": {
+    "0.5": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.4976420359617102,
+        "mean_length_m": 2798.276280751026,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.1742627840669007,
+        "mean_length_m": 2871.313925670314,
+        "mean_extra_m": 73.03764491928833,
+        "extra_distance_pct": 2.6100941290788215,
+        "share_route_changed": 0.6072565245066837,
+        "share_less_congestion": 0.4322087842138765,
+        "share_more_congestion": 0.12539783577339275,
+        "share_of_oracle_gain": 0.5316060063055513
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 1.1149152039078534,
+        "mean_length_m": 2837.6736046972096,
+        "mean_extra_m": 39.397323946182865,
+        "extra_distance_pct": 1.4079140153955727,
+        "share_route_changed": 0.576702737110121,
+        "share_less_congestion": 0.44621260343730107,
+        "share_more_congestion": 0.07383831954169319,
+        "share_of_oracle_gain": 0.6291680171253189
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 1.0990217801314968,
+        "mean_length_m": 2837.8509353105387,
+        "mean_extra_m": 39.574654559512474,
+        "extra_distance_pct": 1.4142511528165036,
+        "share_route_changed": 0.5582431572246976,
+        "share_less_congestion": 0.44557606619987267,
+        "share_more_congestion": 0.06492679821769573,
+        "share_of_oracle_gain": 0.6552953567451748
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.8893357940097698,
+        "mean_length_m": 2864.3277275319388,
+        "mean_extra_m": 66.05144678091273,
+        "extra_distance_pct": 2.3604333580380166,
+        "share_route_changed": 0.5957988542329726,
+        "share_less_congestion": 0.5957988542329726,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    },
+    "1": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.4976420359617102,
+        "mean_length_m": 2798.276280751026,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.112948626586345,
+        "mean_length_m": 3007.7776424397807,
+        "mean_extra_m": 209.50136168875457,
+        "extra_distance_pct": 7.486800468198451,
+        "share_route_changed": 0.7186505410566518,
+        "share_less_congestion": 0.4996817313812858,
+        "share_more_congestion": 0.16422660725652452,
+        "share_of_oracle_gain": 0.4889128868600057
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 1.0733965293841918,
+        "mean_length_m": 2884.7396256465104,
+        "mean_extra_m": 86.46334489548477,
+        "extra_distance_pct": 3.0898787760970547,
+        "share_route_changed": 0.6549968173138129,
+        "share_less_congestion": 0.48886059834500317,
+        "share_more_congestion": 0.10057288351368555,
+        "share_of_oracle_gain": 0.5391802674628372
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 1.0470777813168541,
+        "mean_length_m": 2879.9245347550127,
+        "mean_extra_m": 81.64825400398597,
+        "extra_distance_pct": 2.9178053134221837,
+        "share_route_changed": 0.6276257161043921,
+        "share_less_congestion": 0.48313176320814766,
+        "share_more_congestion": 0.08338637810311904,
+        "share_of_oracle_gain": 0.5726291771206257
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.7108077762922216,
+        "mean_length_m": 2994.9458737837367,
+        "mean_extra_m": 196.66959303271003,
+        "extra_distance_pct": 7.028240720388279,
+        "share_route_changed": 0.6938255887969447,
+        "share_less_congestion": 0.6938255887969447,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    },
+    "2": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.4976420359617102,
+        "mean_length_m": 2798.276280751026,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.0756363916330896,
+        "mean_length_m": 3188.931452957558,
+        "mean_extra_m": 390.6551722065317,
+        "extra_distance_pct": 13.960564755303029,
+        "share_route_changed": 0.818586887332909,
+        "share_less_congestion": 0.5626989178866963,
+        "share_more_congestion": 0.19987269255251433,
+        "share_of_oracle_gain": 0.4712261785296872
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 0.9738434595558569,
+        "mean_length_m": 3034.705402239378,
+        "mean_extra_m": 236.42912148835174,
+        "extra_distance_pct": 8.449098579533288,
+        "share_route_changed": 0.7307447485677913,
+        "share_less_congestion": 0.5436028007638447,
+        "share_more_congestion": 0.11775938892425207,
+        "share_of_oracle_gain": 0.5848917065355956
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 0.9446702076901934,
+        "mean_length_m": 3021.22538618864,
+        "mean_extra_m": 222.94910543761378,
+        "extra_distance_pct": 7.967372877769474,
+        "share_route_changed": 0.6823679185232336,
+        "share_less_congestion": 0.5251432208784214,
+        "share_more_congestion": 0.09420751113940165,
+        "share_of_oracle_gain": 0.6174675741257353
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.6020940728893776,
+        "mean_length_m": 3148.4500137027667,
+        "mean_extra_m": 350.1737329517401,
+        "extra_distance_pct": 12.513908485753866,
+        "share_route_changed": 0.7791215786123489,
+        "share_less_congestion": 0.7791215786123489,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    },
+    "5": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.4976420359617102,
+        "mean_length_m": 2798.276280751026,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.046089183700169,
+        "mean_length_m": 3454.3776148690267,
+        "mean_extra_m": 656.1013341180001,
+        "extra_distance_pct": 23.44662457496549,
+        "share_route_changed": 0.8917886696371737,
+        "share_less_congestion": 0.5868873329089752,
+        "share_more_congestion": 0.24124761298535966,
+        "share_of_oracle_gain": 0.4590166085347019
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 0.8941719456359954,
+        "mean_length_m": 3332.888021231863,
+        "mean_extra_m": 534.6117404808375,
+        "extra_distance_pct": 19.105037774803037,
+        "share_route_changed": 0.8605983450031827,
+        "share_less_congestion": 0.633991088478676,
+        "share_more_congestion": 0.15213239974538512,
+        "share_of_oracle_gain": 0.61344489980765
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 0.8346186112722292,
+        "mean_length_m": 3326.4210632076365,
+        "mean_extra_m": 528.1447824566101,
+        "extra_distance_pct": 18.87393271671023,
+        "share_route_changed": 0.8134945894334819,
+        "share_less_congestion": 0.6288987905792489,
+        "share_more_congestion": 0.1158497772119669,
+        "share_of_oracle_gain": 0.6739825964021474
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.5139023545087598,
+        "mean_length_m": 3420.1128629766154,
+        "mean_extra_m": 621.8365822255894,
+        "extra_distance_pct": 22.222129619691987,
+        "share_route_changed": 0.8669637173774666,
+        "share_less_congestion": 0.8669637173774666,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    },
+    "10": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.4976420359617102,
+        "mean_length_m": 2798.276280751026,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.0483758736435176,
+        "mean_length_m": 3708.4289417291934,
+        "mean_extra_m": 910.1526609781672,
+        "extra_distance_pct": 32.52547531632195,
+        "share_route_changed": 0.9115213239974539,
+        "share_less_congestion": 0.6021642266072565,
+        "share_more_congestion": 0.25206874602164225,
+        "share_of_oracle_gain": 0.4436066877234125
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 0.8458447658401188,
+        "mean_length_m": 3572.597103432957,
+        "mean_extra_m": 774.3208226819302,
+        "extra_distance_pct": 27.671349966705616,
+        "share_route_changed": 0.9038828771483132,
+        "share_less_congestion": 0.6619987269255252,
+        "share_more_congestion": 0.16804583068109485,
+        "share_of_oracle_gain": 0.6435864801698934
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 0.7814026324622352,
+        "mean_length_m": 3647.8218903464617,
+        "mean_extra_m": 849.5456095954356,
+        "extra_distance_pct": 30.35960442645882,
+        "share_route_changed": 0.8860598345003182,
+        "share_less_congestion": 0.6842775302355187,
+        "share_more_congestion": 0.12667091024824953,
+        "share_of_oracle_gain": 0.707216826132487
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.4848841701508398,
+        "mean_length_m": 3625.074496672544,
+        "mean_extra_m": 826.7982159215177,
+        "extra_distance_pct": 29.546697072371074,
+        "share_route_changed": 0.8860598345003182,
+        "share_less_congestion": 0.8860598345003182,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    },
+    "20": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.4976420359617102,
+        "mean_length_m": 2798.276280751026,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.0724034870124608,
+        "mean_length_m": 3939.8955592381026,
+        "mean_extra_m": 1141.6192784870761,
+        "extra_distance_pct": 40.79723243698719,
+        "share_route_changed": 0.92488860598345,
+        "share_less_congestion": 0.6021642266072565,
+        "share_more_congestion": 0.2686187141947804,
+        "share_of_oracle_gain": 0.41312213895467154
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 0.8155795537399575,
+        "mean_length_m": 3827.7243217574887,
+        "mean_extra_m": 1029.4480410064632,
+        "extra_distance_pct": 36.78864907257014,
+        "share_route_changed": 0.9293443666454487,
+        "share_less_congestion": 0.6849140674729471,
+        "share_more_congestion": 0.1718650541056652,
+        "share_of_oracle_gain": 0.6626283347369146
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 0.7505645915372603,
+        "mean_length_m": 3937.0616378571012,
+        "mean_extra_m": 1138.7853571060746,
+        "extra_distance_pct": 40.69595861350894,
+        "share_route_changed": 0.9191597708465945,
+        "share_less_congestion": 0.705919796308084,
+        "share_more_congestion": 0.1343093570973902,
+        "share_of_oracle_gain": 0.7257908121642396
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.4683131551003838,
+        "mean_length_m": 3853.8464188939392,
+        "mean_extra_m": 1055.570138142913,
+        "extra_distance_pct": 37.722155792980175,
+        "share_route_changed": 0.9045194143857416,
+        "share_less_congestion": 0.9045194143857416,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    }
+  },
+  "example": {
+    "day": "2026-11-29",
+    "icao": "c06362",
+    "exit_utc": "2026-11-29 20:45:54.299999952+00:00",
+    "target_bin": 142,
+    "routes": {
+      "shortest": {
+        "length": 3657.6256750826174,
+        "congestion": 8.032870966026795,
+        "changed": false
+      },
+      "persistence": {
+        "length": 3796.005695007615,
+        "congestion": 4.3054203845675225,
+        "changed": true
+      },
+      "ridge": {
+        "length": 3798.0601645750153,
+        "congestion": 2.6412478425087524,
+        "changed": true
+      },
+      "cnn": {
+        "length": 3901.9740349720905,
+        "congestion": 4.040954266766505,
+        "changed": true
+      },
+      "oracle": {
+        "length": 3905.6896464313973,
+        "congestion": 1.9226260953030945,
+        "changed": true
+      }
+    }
+  }
+}

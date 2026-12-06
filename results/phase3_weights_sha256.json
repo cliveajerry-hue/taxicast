@@ -1,0 +1,14 @@
+{
+  "config": "w32_tod",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "note": "SHA256 of the frozen Phase 3 CNN weights. Phase 4 and Phase 5 check these before loading. No retraining.",
+  "sha256": {
+    "data/models/cnn_w32_tod_seed0.pt": "4d966105a3939e2c67235ca9ed7535761318b187d143796a0be354778a7dc217",
+    "data/models/cnn_w32_tod_seed1.pt": "6083873947f489601636cd6521213cde9369e42e8319a17c923cc8582662989a",
+    "data/models/cnn_w32_tod_seed2.pt": "bf8dd715938468a2f3d4ca8d719cf0a5855c946a692e5e1640b065e252ad2fde"
+  }
+}

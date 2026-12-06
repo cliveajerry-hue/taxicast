@@ -89,6 +89,30 @@ Step B: the CNN
 7. Tests: the dataset only uses train days for training, and test days stay locked.
 8. If the CNN does not beat ridge, that is the result. It is written up honestly. No extra tuning to force a win.
 
+## Phase 4 decisions (planning chat, Dec 6 2026)
+Step A: lock the CNN
+1. SHA256 hashes of the 3 chosen CNN weight files in data/models are saved to results/phase3_weights_sha256.json and committed. Phase 5 uses these exact files with no retraining and checks the hashes first.
+
+Step B: taxiway graph
+1. A networkx graph is built from the cached OSM data (data/osm/yyz.json): taxiways and taxilanes, plus the runway segments needed to reach the runway exits. Ways are joined at shared OSM nodes. Edge length is in metres.
+2. Each edge records which grid cells it passes through.
+3. Report how much of the graph is one connected piece. If a lot of it is split into islands, stop and report before Step C.
+4. The graph is plotted over the grid as a sanity check and the image is committed.
+
+Step C: arrivals (validation days only)
+1. Landing aircraft are found in the saved Parquet ground points (vehicles removed). Runway exit = the first point where a landing aircraft drops below 40 knots near a runway. End = where it stops at a gate or stand. Both are snapped to the nearest graph node.
+2. Arrivals that cannot be snapped cleanly are dropped and the count is reported.
+
+Step D: routing and scoring
+1. Planners: shortest path, persistence forecast, ridge forecast, CNN forecast (mean of the 3 seeds), and oracle (real future traffic). Each forecast is the one available at the exit time, so inputs end at the last full 5 minute bin before the exit.
+2. Edge cost = length x (1 + weight x congestion in that edge's cells). A few weights are tried on validation days, one is picked and frozen.
+3. The routed aircraft's own points are removed from the real traffic used for the oracle and for scoring, so its own trail does not count as congestion.
+4. Every route is scored against the real traffic (own aircraft removed): congestion met along the route, extra distance vs the shortest path, share of arrivals where the route changes, and the share of the oracle's gain each forecast captures, which is (shortest minus model) divided by (shortest minus oracle).
+5. Results go to results/phase4_val.json and .md, plus one example map with all routes for one arrival. Simulation only. No taxi time claims.
+
+Step E: tests
+Tests for graph building, edge cost, arrival detection on a fake trace, own aircraft removal, and that test days stay locked.
+
 ## Routing setup
 - Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
 - For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.
