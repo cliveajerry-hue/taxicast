@@ -1,0 +1,563 @@
+{
+  "split": "test",
+  "forecast": {
+    "results": {
+      "all_zeros": {
+        "all_hours": {
+          "rmse": 0.4937196939857383,
+          "mae": 0.1311019930841894,
+          "mae_busy_cells": 1.4187650010909885,
+          "top10_hit_rate": 0.0,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.5625944207816298,
+          "mae": 0.16713954792256847,
+          "mae_busy_cells": 1.439350719481592,
+          "top10_hit_rate": 0.0,
+          "samples": 960
+        }
+      },
+      "persistence": {
+        "all_hours": {
+          "rmse": 0.4788322169153676,
+          "mae": 0.1501184559394312,
+          "mae_busy_cells": 0.9773238053676631,
+          "top10_hit_rate": 0.27506270426388996,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.5384782586008795,
+          "mae": 0.18732663479697828,
+          "mae_busy_cells": 0.9790222673993838,
+          "top10_hit_rate": 0.27596624648400875,
+          "samples": 960
+        }
+      },
+      "time_of_day_mean": {
+        "all_hours": {
+          "rmse": 0.40546447397733915,
+          "mae": 0.16299296513338835,
+          "mae_busy_cells": 0.9203552725912533,
+          "top10_hit_rate": 0.2831952572774949,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.45961895186199664,
+          "mae": 0.20412864576307388,
+          "mae_busy_cells": 0.9168868599502951,
+          "top10_hit_rate": 0.2949265548494635,
+          "samples": 960
+        }
+      },
+      "ridge": {
+        "all_hours": {
+          "rmse": 0.38336873642724556,
+          "mae": 0.15802153090645626,
+          "mae_busy_cells": 0.8978286013094036,
+          "top10_hit_rate": 0.3390590560158091,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.43086387543549487,
+          "mae": 0.1911769219705974,
+          "mae_busy_cells": 0.8940489062542898,
+          "top10_hit_rate": 0.34378581102198147,
+          "samples": 960
+        }
+      },
+      "cnn (mean of 3 seeds)": {
+        "all_hours": {
+          "rmse": 0.36829545882502757,
+          "mae": 0.14776036989939959,
+          "mae_busy_cells": 0.8612177232377611,
+          "top10_hit_rate": 0.3668516125763219
+        },
+        "daytime": {
+          "rmse": 0.41520309151254636,
+          "mae": 0.18240404224544374,
+          "mae_busy_cells": 0.8522505701240343,
+          "top10_hit_rate": 0.3675035593985485
+        }
+      }
+    },
+    "cnn_spread_over_seeds": {
+      "all_hours": {
+        "rmse": {
+          "mean": 0.36829545882502757,
+          "std": 0.0012399971747743825,
+          "min": 0.367031149802885,
+          "max": 0.36950962279980637
+        },
+        "mae": {
+          "mean": 0.14776036989939959,
+          "std": 0.002635100456880789,
+          "min": 0.14606314924374603,
+          "max": 0.15079606411962065
+        },
+        "mae_busy_cells": {
+          "mean": 0.8612177232377611,
+          "std": 0.005960859317328473,
+          "min": 0.8557734763018817,
+          "max": 0.8675870340160617
+        },
+        "top10_hit_rate": {
+          "mean": 0.3668516125763219,
+          "std": 0.016140021566561163,
+          "min": 0.3496237744166603,
+          "max": 0.3816219502926199
+        }
+      },
+      "daytime": {
+        "rmse": {
+          "mean": 0.41520309151254636,
+          "std": 0.0015387213956851514,
+          "min": 0.4135903039522176,
+          "max": 0.4166551250897151
+        },
+        "mae": {
+          "mean": 0.18240404224544374,
+          "std": 0.002916367047745917,
+          "min": 0.18042265176333044,
+          "max": 0.18575286504352975
+        },
+        "mae_busy_cells": {
+          "mean": 0.8522505701240343,
+          "std": 0.005017179794113641,
+          "min": 0.8488582726641388,
+          "max": 0.8580138224356667
+        },
+        "top10_hit_rate": {
+          "mean": 0.3675035593985485,
+          "std": 0.015848113785901893,
+          "min": 0.3506615272424211,
+          "max": 0.382123137826857
+        }
+      }
+    },
+    "cnn_per_seed": {
+      "seed0": {
+        "all_hours": {
+          "rmse": 0.367031149802885,
+          "mae": 0.15079606411962065,
+          "mae_busy_cells": 0.8602926593953402,
+          "top10_hit_rate": 0.36930911301968533,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.4135903039522176,
+          "mae": 0.18575286504352975,
+          "mae_busy_cells": 0.8498796152722974,
+          "top10_hit_rate": 0.3697260131263673,
+          "samples": 960
+        }
+      },
+      "seed1": {
+        "all_hours": {
+          "rmse": 0.3683456038723912,
+          "mae": 0.14606314924374603,
+          "mae_busy_cells": 0.8675870340160617,
+          "top10_hit_rate": 0.3816219502926199,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.4153638454957065,
+          "mae": 0.18103660992947096,
+          "mae_busy_cells": 0.8580138224356667,
+          "top10_hit_rate": 0.382123137826857,
+          "samples": 960
+        }
+      },
+      "seed2": {
+        "all_hours": {
+          "rmse": 0.36950962279980637,
+          "mae": 0.1464218963348321,
+          "mae_busy_cells": 0.8557734763018817,
+          "top10_hit_rate": 0.3496237744166603,
+          "samples": 1405
+        },
+        "daytime": {
+          "rmse": 0.4166551250897151,
+          "mae": 0.18042265176333044,
+          "mae_busy_cells": 0.8488582726641388,
+          "top10_hit_rate": 0.3506615272424211,
+          "samples": 960
+        }
+      }
+    },
+    "bootstrap_cnn_minus_ridge_daytime_rmse": {
+      "value": -0.015660783922947674,
+      "ci95": [
+        -0.018629270453808553,
+        -0.012720370076610438
+      ],
+      "share_of_resamples_above_0": 0.0
+    },
+    "bootstrap_hour_blocks_cnn_minus_ridge_daytime_rmse": {
+      "value": -0.015660783922947674,
+      "ci95": [
+        -0.020975278387215645,
+        -0.010621296265311875
+      ],
+      "share_of_resamples_above_0": 0.0
+    }
+  },
+  "routing": {
+    "split": "test",
+    "days": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04"
+    ],
+    "setup": {
+      "arrival": "visit (gaps under 10 min) whose first point is over 40 kt",
+      "exit": "first point under 40 kt, within 50 m of a runway node",
+      "end": "last point of the visit, 5 kt or less, within 75 m of an OSM gate or stand, snapped to a taxi node within 150 m",
+      "timing": "exit in bin b: forecast inputs b-6 .. b-1, target and scored map b+1",
+      "scoring_map": "real grid of bin b+1 with the routed aircraft removed",
+      "congestion_unit": "aircraft-km: km of route in each cell x other aircraft in that cell, summed",
+      "forecast_maps": "persistence (map b-1), ridge, CNN mean of 3 seeds, each CNN seed alone, all zero outside cells active in train days",
+      "runway_rule": "runway edges only from the exit, on the landing runway, in the direction of travel",
+      "weights_tried": [
+        0.75
+      ],
+      "weight_rule": "frozen weight from the validation days, not picked here",
+      "chosen_weight": 0.75
+    },
+    "arrivals": {
+      "landing_visits": 2271,
+      "used": 1648,
+      "dropped": {
+        "end_not_near_gate": 309,
+        "end_not_stopped": 235,
+        "exit_not_near_runway": 65,
+        "end_too_far_from_taxi_graph": 11,
+        "no_path": 2,
+        "forecast_window_outside_day_or_outage": 1
+      },
+      "dropped_per_day": {
+        "2026-11-30": {
+          "end_not_near_gate": 62,
+          "end_not_stopped": 42,
+          "exit_not_near_runway": 10,
+          "end_too_far_from_taxi_graph": 4
+        },
+        "2026-12-01": {
+          "end_not_near_gate": 67,
+          "end_not_stopped": 62,
+          "exit_not_near_runway": 14,
+          "end_too_far_from_taxi_graph": 1
+        },
+        "2026-12-02": {
+          "end_not_near_gate": 70,
+          "end_not_stopped": 39,
+          "exit_not_near_runway": 21,
+          "no_path": 1
+        },
+        "2026-12-03": {
+          "end_not_near_gate": 52,
+          "end_not_stopped": 58,
+          "exit_not_near_runway": 15,
+          "end_too_far_from_taxi_graph": 2,
+          "forecast_window_outside_day_or_outage": 1
+        },
+        "2026-12-04": {
+          "end_not_near_gate": 58,
+          "end_not_stopped": 34,
+          "exit_not_near_runway": 5,
+          "end_too_far_from_taxi_graph": 4,
+          "no_path": 1
+        }
+      },
+      "used_per_day": {
+        "2026-11-30": 329,
+        "2026-12-01": 319,
+        "2026-12-02": 317,
+        "2026-12-03": 318,
+        "2026-12-04": 365
+      },
+      "exit_snap_m_median_p90_max": [
+        6.2,
+        10.5,
+        15.2
+      ],
+      "end_snap_m_median_p90_max": [
+        84.1,
+        110.4,
+        149.1
+      ]
+    },
+    "results": {
+      "shortest": {
+        "mean_congestion_aircraft_km": 1.6700928622063167,
+        "mean_length_m": 3074.4274184146075,
+        "mean_extra_m": 0.0,
+        "extra_distance_pct": 0.0,
+        "share_route_changed": 0.0,
+        "share_less_congestion": 0.0,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 0.0
+      },
+      "persistence": {
+        "mean_congestion_aircraft_km": 1.236552931429923,
+        "mean_length_m": 3219.9063546001303,
+        "mean_extra_m": 145.47893618552263,
+        "extra_distance_pct": 4.731903420915429,
+        "share_route_changed": 0.7942961165048543,
+        "share_less_congestion": 0.5764563106796117,
+        "share_more_congestion": 0.15776699029126215,
+        "share_of_oracle_gain": 0.5148876388578603
+      },
+      "ridge": {
+        "mean_congestion_aircraft_km": 1.173553044233242,
+        "mean_length_m": 3147.316166157728,
+        "mean_extra_m": 72.88874774312026,
+        "extra_distance_pct": 2.3708072373589184,
+        "share_route_changed": 0.8179611650485437,
+        "share_less_congestion": 0.6304611650485437,
+        "share_more_congestion": 0.10740291262135922,
+        "share_of_oracle_gain": 0.5897085742880066
+      },
+      "cnn": {
+        "mean_congestion_aircraft_km": 1.122747548544315,
+        "mean_length_m": 3150.721093739275,
+        "mean_extra_m": 76.29367532466742,
+        "extra_distance_pct": 2.481557211846952,
+        "share_route_changed": 0.8046116504854369,
+        "share_less_congestion": 0.6468446601941747,
+        "share_more_congestion": 0.07220873786407767,
+        "share_of_oracle_gain": 0.6500470110945735
+      },
+      "cnn_seed0": {
+        "mean_congestion_aircraft_km": 1.1350573928672563,
+        "mean_length_m": 3148.2539286428487,
+        "mean_extra_m": 73.82651022824169,
+        "extra_distance_pct": 2.4013092579792117,
+        "share_route_changed": 0.8015776699029126,
+        "share_less_congestion": 0.6353155339805825,
+        "share_more_congestion": 0.07888349514563107,
+        "share_of_oracle_gain": 0.6354273965488116
+      },
+      "cnn_seed1": {
+        "mean_congestion_aircraft_km": 1.1439585013005582,
+        "mean_length_m": 3149.6808007858626,
+        "mean_extra_m": 75.25338237125537,
+        "extra_distance_pct": 2.4477202460698066,
+        "share_route_changed": 0.8033980582524272,
+        "share_less_congestion": 0.6395631067961165,
+        "share_more_congestion": 0.0825242718446602,
+        "share_of_oracle_gain": 0.6248561195357967
+      },
+      "cnn_seed2": {
+        "mean_congestion_aircraft_km": 1.1227625393940222,
+        "mean_length_m": 3152.842429300713,
+        "mean_extra_m": 78.41501088610546,
+        "extra_distance_pct": 2.5505565822250498,
+        "share_route_changed": 0.808252427184466,
+        "share_less_congestion": 0.649878640776699,
+        "share_more_congestion": 0.07342233009708737,
+        "share_of_oracle_gain": 0.6500292074214576
+      },
+      "oracle": {
+        "mean_congestion_aircraft_km": 0.8280840469663832,
+        "mean_length_m": 3216.6963669261027,
+        "mean_extra_m": 142.2689485114949,
+        "extra_distance_pct": 4.62749413628567,
+        "share_route_changed": 0.7803398058252428,
+        "share_less_congestion": 0.7803398058252428,
+        "share_more_congestion": 0.0,
+        "share_of_oracle_gain": 1.0
+      }
+    },
+    "weight_sweep": {
+      "0.75": {
+        "shortest": {
+          "mean_congestion_aircraft_km": 1.6700928622063167,
+          "mean_length_m": 3074.4274184146075,
+          "mean_extra_m": 0.0,
+          "extra_distance_pct": 0.0,
+          "share_route_changed": 0.0,
+          "share_less_congestion": 0.0,
+          "share_more_congestion": 0.0,
+          "share_of_oracle_gain": 0.0
+        },
+        "persistence": {
+          "mean_congestion_aircraft_km": 1.236552931429923,
+          "mean_length_m": 3219.9063546001303,
+          "mean_extra_m": 145.47893618552263,
+          "extra_distance_pct": 4.731903420915429,
+          "share_route_changed": 0.7942961165048543,
+          "share_less_congestion": 0.5764563106796117,
+          "share_more_congestion": 0.15776699029126215,
+          "share_of_oracle_gain": 0.5148876388578603
+        },
+        "ridge": {
+          "mean_congestion_aircraft_km": 1.173553044233242,
+          "mean_length_m": 3147.316166157728,
+          "mean_extra_m": 72.88874774312026,
+          "extra_distance_pct": 2.3708072373589184,
+          "share_route_changed": 0.8179611650485437,
+          "share_less_congestion": 0.6304611650485437,
+          "share_more_congestion": 0.10740291262135922,
+          "share_of_oracle_gain": 0.5897085742880066
+        },
+        "cnn": {
+          "mean_congestion_aircraft_km": 1.122747548544315,
+          "mean_length_m": 3150.721093739275,
+          "mean_extra_m": 76.29367532466742,
+          "extra_distance_pct": 2.481557211846952,
+          "share_route_changed": 0.8046116504854369,
+          "share_less_congestion": 0.6468446601941747,
+          "share_more_congestion": 0.07220873786407767,
+          "share_of_oracle_gain": 0.6500470110945735
+        },
+        "cnn_seed0": {
+          "mean_congestion_aircraft_km": 1.1350573928672563,
+          "mean_length_m": 3148.2539286428487,
+          "mean_extra_m": 73.82651022824169,
+          "extra_distance_pct": 2.4013092579792117,
+          "share_route_changed": 0.8015776699029126,
+          "share_less_congestion": 0.6353155339805825,
+          "share_more_congestion": 0.07888349514563107,
+          "share_of_oracle_gain": 0.6354273965488116
+        },
+        "cnn_seed1": {
+          "mean_congestion_aircraft_km": 1.1439585013005582,
+          "mean_length_m": 3149.6808007858626,
+          "mean_extra_m": 75.25338237125537,
+          "extra_distance_pct": 2.4477202460698066,
+          "share_route_changed": 0.8033980582524272,
+          "share_less_congestion": 0.6395631067961165,
+          "share_more_congestion": 0.0825242718446602,
+          "share_of_oracle_gain": 0.6248561195357967
+        },
+        "cnn_seed2": {
+          "mean_congestion_aircraft_km": 1.1227625393940222,
+          "mean_length_m": 3152.842429300713,
+          "mean_extra_m": 78.41501088610546,
+          "extra_distance_pct": 2.5505565822250498,
+          "share_route_changed": 0.808252427184466,
+          "share_less_congestion": 0.649878640776699,
+          "share_more_congestion": 0.07342233009708737,
+          "share_of_oracle_gain": 0.6500292074214576
+        },
+        "oracle": {
+          "mean_congestion_aircraft_km": 0.8280840469663832,
+          "mean_length_m": 3216.6963669261027,
+          "mean_extra_m": 142.2689485114949,
+          "extra_distance_pct": 4.62749413628567,
+          "share_route_changed": 0.7803398058252428,
+          "share_less_congestion": 0.7803398058252428,
+          "share_more_congestion": 0.0,
+          "share_of_oracle_gain": 1.0
+        }
+      }
+    },
+    "example": {
+      "day": "2026-12-03",
+      "icao": "c060c5",
+      "exit_utc": "2026-12-04 02:24:13.910000086+00:00",
+      "target_bin": 209,
+      "routes": {
+        "shortest": {
+          "length": 3616.638988838176,
+          "congestion": 7.031896657727377,
+          "changed": false
+        },
+        "persistence": {
+          "length": 3884.4225170471987,
+          "congestion": 2.6118912861429044,
+          "changed": true
+        },
+        "ridge": {
+          "length": 3713.693995360424,
+          "congestion": 3.38234825848657,
+          "changed": true
+        },
+        "cnn": {
+          "length": 3713.693995360424,
+          "congestion": 3.38234825848657,
+          "changed": true
+        },
+        "cnn_seed0": {
+          "length": 3882.90432702419,
+          "congestion": 1.6194595118976998,
+          "changed": true
+        },
+        "cnn_seed1": {
+          "length": 3713.693995360424,
+          "congestion": 3.38234825848657,
+          "changed": true
+        },
+        "cnn_seed2": {
+          "length": 3882.90432702419,
+          "congestion": 1.6194595118976998,
+          "changed": true
+        },
+        "oracle": {
+          "length": 4692.198245520976,
+          "congestion": 0.40196808677418283,
+          "changed": true
+        }
+      }
+    },
+    "cnn_seed_spread": {
+      "share_of_oracle_gain": {
+        "mean": 0.6367709078353553,
+        "std": 0.012640207884271741,
+        "min": 0.6248561195357967,
+        "max": 0.6500292074214576
+      },
+      "mean_congestion_aircraft_km": {
+        "mean": 1.1339261445206124,
+        "std": 0.010643166465022079,
+        "min": 1.1227625393940222,
+        "max": 1.1439585013005582
+      },
+      "extra_distance_pct": {
+        "mean": 2.466528695424689,
+        "std": 0.07638068652471627,
+        "min": 2.4013092579792117,
+        "max": 2.5505565822250498
+      }
+    },
+    "bootstrap": {
+      "cnn_minus_ridge_share_of_oracle_gain": {
+        "value": 0.06033843680656692,
+        "ci95": [
+          0.04412974222145341,
+          0.07599892641752885
+        ],
+        "share_of_resamples_above_0": 1.0
+      },
+      "cnn_minus_ridge_mean_congestion_aircraft_km": {
+        "value": -0.050805495688927005,
+        "ci95": [
+          -0.0640403949873018,
+          -0.036662369758974744
+        ],
+        "share_of_resamples_above_0": 0.0
+      }
+    },
+    "bootstrap_hour_blocks": {
+      "cnn_minus_ridge_share_of_oracle_gain": {
+        "value": 0.06033843680656692,
+        "ci95": [
+          0.03961200363518855,
+          0.08150200889460985
+        ],
+        "share_of_resamples_above_0": 1.0
+      },
+      "cnn_minus_ridge_mean_congestion_aircraft_km": {
+        "value": -0.050805495688927005,
+        "ci95": [
+          -0.07017763889938944,
+          -0.032260441192825215
+        ],
+        "share_of_resamples_above_0": 0.0
+      }
+    }
+  }
+}
