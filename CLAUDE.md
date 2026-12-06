@@ -11,6 +11,7 @@ This file is a copy of the agreed plan (SPEC.md) with the working rules first. I
 - Every number in the README must come from a committed results file.
 - Plain, simple language in the README. No em dashes or semicolons.
 - Stop and report to the planning chat at the end of Phase 0, and if a result changes the plan.
+- Credit line for plots and the README: "Contains data from adsb.lol, available under ODbL 1.0. Map data © OpenStreetMap contributors (ODbL)". The LICENSE-cc0.txt in the adsb.lol tars is the feeders' waiver to adsb.lol, not the data license. If a derived dataset (for example the YYZ Parquet files) is ever published, it must also be ODbL.
 
 ## Plan: Project 2 Spec: TaxiCast, forecasting ground traffic at Toronto Pearson (YYZ)
 

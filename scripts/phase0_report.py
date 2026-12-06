@@ -105,7 +105,7 @@ def main(path):
     ax.set_aspect(1 / np.cos(np.radians(LAT0)))
     ax.set_title(f"YYZ ground positions {date} UTC: {stats['ground_aircraft']} aircraft, "
                  f"{len(df):,} points (red moving, blue stopped)\n"
-                 "Data: adsb.lol (ODbL 1.0). Map: OpenStreetMap contributors", fontsize=10)
+                 "Contains data from adsb.lol, available under ODbL 1.0. Map data © OpenStreetMap contributors (ODbL)", fontsize=10)
     RESULTS.mkdir(exist_ok=True)
     fig.savefig(RESULTS / f"phase0_{date}.png", dpi=130, bbox_inches="tight")
     (RESULTS / f"phase0_{date}.json").write_text(json.dumps(stats, indent=2, default=str))
