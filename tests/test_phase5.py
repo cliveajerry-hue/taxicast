@@ -22,3 +22,12 @@ def test_phase5_cannot_load_test_days(monkeypatch):
     monkeypatch.delenv("TAXICAST_FINAL_RUN", raising=False)
     with pytest.raises(PermissionError):
         phase5.main("test")
+
+
+def test_hour_block_bootstrap_resamples_whole_hours():
+    day_ids, tbins = np.repeat([0, 1], 36), np.tile(np.arange(36), 2)   # 2 days x 3 hours of 12 bins
+    groups = phase5.hour_blocks(day_ids, tbins)
+    assert len(set(groups)) == 6 and all(len(set(groups[i * 12:(i + 1) * 12])) == 1 for i in range(6))
+    sizes = []
+    phase5.paired_ci(lambda i: sizes.append(np.bincount(groups[i], minlength=6)) or 0.0, len(groups), groups=groups)
+    assert all((s % 12 == 0).all() and s.sum() == 72 for s in sizes)   # every drawn hour comes in whole

@@ -168,6 +168,7 @@
     "resamples": 1000,
     "interval": "2.5 and 97.5 percentiles, paired",
     "forecast": "resample daytime samples, CNN (mean of seed RMSEs) minus ridge daytime RMSE",
-    "routing": "resample arrivals, CNN minus ridge share of oracle gain and mean congestion met"
+    "routing": "resample arrivals, CNN minus ridge share of oracle gain and mean congestion met",
+    "hour_blocks": "second interval for all three: resample whole local clock hours (local day and hour of the target bin) with replacement, all samples or arrivals in a drawn hour move together, same resamples and seed"
   }
 }

@@ -28,14 +28,25 @@ FROZEN = Path("results/phase5_frozen.json")
 METRICS = ("rmse", "mae", "mae_busy_cells", "top10_hit_rate")
 
 
-def paired_ci(stat, n, seed=BOOT_SEED):
+def paired_ci(stat, n, seed=BOOT_SEED, groups=None):
     """stat(idx) on all n items, and its 95% percentile interval over BOOT_N resamples of the n items with replacement.
-    Every model is scored on the same resampled items, so the difference is paired."""
+    Every model is scored on the same resampled items, so the difference is paired. With groups (a block id per item),
+    whole blocks are resampled instead: every item of a drawn block comes along."""
     rng = np.random.default_rng(seed)
-    boots = np.array([stat(rng.integers(0, n, n)) for _ in range(BOOT_N)])
+    if groups is None:
+        draw = lambda: rng.integers(0, n, n)
+    else:
+        members = [np.flatnonzero(groups == g) for g in np.unique(groups)]
+        draw = lambda: np.concatenate([members[k] for k in rng.integers(0, len(members), len(members))])
+    boots = np.array([stat(draw()) for _ in range(BOOT_N)])
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return {"value": float(stat(np.arange(n))), "ci95": [float(lo), float(hi)],
             "share_of_resamples_above_0": float((boots > 0).mean())}
+
+
+def hour_blocks(day_ids, tbins):
+    """Block id per item: the local day and the local clock hour of its target bin (the day starts at 4 am sharp)."""
+    return np.unique(np.column_stack([day_ids, np.asarray(tbins) // (60 // BIN_MIN)]), axis=0, return_inverse=True)[1].ravel()
 
 
 def spread(values):
@@ -70,10 +81,12 @@ def forecast(split):
     sse = lambda p: ((p[day][:, active].astype(float) - true[day][:, active]) ** 2).sum(axis=1)
     rmse = lambda s, i: np.sqrt(s[i].sum() / (len(i) * active.sum()))
     r_sse, c_sse = sse(preds["ridge"]), [sse(p) for p in seeds]
-    boot = paired_ci(lambda i: np.mean([rmse(s, i) for s in c_sse]) - rmse(r_sse, i), int(day.sum()))
+    diff = lambda i: np.mean([rmse(s, i) for s in c_sse]) - rmse(r_sse, i)
+    blocks = hour_blocks(data.day.numpy()[day], tbins[day])
     return {"results": results, "cnn_spread_over_seeds": cnn,
             "cnn_per_seed": {f"seed{s}": r for s, r in zip(json.loads(routing.HASHES.read_text())["seeds"], seed_scores)},
-            "bootstrap_cnn_minus_ridge_daytime_rmse": boot}
+            "bootstrap_cnn_minus_ridge_daytime_rmse": paired_ci(diff, int(day.sum())),
+            "bootstrap_hour_blocks_cnn_minus_ridge_daytime_rmse": paired_ci(diff, int(day.sum()), groups=blocks)}
 
 
 def route(split, weights):
@@ -84,10 +97,11 @@ def route(split, weights):
     share = lambda p, i: (c["shortest"][i].sum() - c[p][i].sum()) / (c["shortest"][i].sum() - c["oracle"][i].sum())
     out["cnn_seed_spread"] = {m: spread([out["results"][p][m] for p in routing.SEED_PLANNERS])
                               for m in ("share_of_oracle_gain", "mean_congestion_aircraft_km", "extra_distance_pct")}
-    out["bootstrap"] = {
-        "cnn_minus_ridge_share_of_oracle_gain": paired_ci(lambda i: share("cnn", i) - share("ridge", i), len(kept)),
-        "cnn_minus_ridge_mean_congestion_aircraft_km": paired_ci(lambda i: c["cnn"][i].mean() - c["ridge"][i].mean(),
-                                                                 len(kept))}
+    stats = {"cnn_minus_ridge_share_of_oracle_gain": lambda i: share("cnn", i) - share("ridge", i),
+             "cnn_minus_ridge_mean_congestion_aircraft_km": lambda i: c["cnn"][i].mean() - c["ridge"][i].mean()}
+    blocks = hour_blocks([a["day"].toordinal() for a in kept], [a["t"] for a in kept])
+    out["bootstrap"] = {k: paired_ci(f, len(kept)) for k, f in stats.items()}
+    out["bootstrap_hour_blocks"] = {k: paired_ci(f, len(kept), groups=blocks) for k, f in stats.items()}
     return out, lines
 
 
@@ -122,7 +136,10 @@ def frozen_settings(weight):
                     "osm_cache_sha256": hashlib.sha256(OSM_CACHE.read_bytes()).hexdigest()},
         "bootstrap": {"seed": BOOT_SEED, "resamples": BOOT_N, "interval": "2.5 and 97.5 percentiles, paired",
                       "forecast": "resample daytime samples, CNN (mean of seed RMSEs) minus ridge daytime RMSE",
-                      "routing": "resample arrivals, CNN minus ridge share of oracle gain and mean congestion met"},
+                      "routing": "resample arrivals, CNN minus ridge share of oracle gain and mean congestion met",
+                      "hour_blocks": "second interval for all three: resample whole local clock hours (local day and "
+                                     "hour of the target bin) with replacement, all samples or arrivals in a drawn hour "
+                                     "move together, same resamples and seed"},
     }
     return json.loads(json.dumps(s))   # same types as the file read back
 
@@ -141,6 +158,7 @@ def markdown(split, fc, rt, rt_lines):
            f"top 10 hit rate (day) {sp(cs['daytime']['top10_hit_rate'], 3)}.", "",
            f"CNN minus ridge, daytime RMSE: {ci(fc['bootstrap_cnn_minus_ridge_daytime_rmse'])}. Below 0 means the "
            f"CNN is better. Paired bootstrap over daytime samples, {BOOT_N} resamples, seed {BOOT_SEED}.", "",
+           f"Same, resampling whole clock hours: {ci(fc['bootstrap_hour_blocks_cnn_minus_ridge_daytime_rmse'])}.", "",
            "## Routing", ""]
         + rt_lines
         + [f"CNN spread over seeds: share of oracle gain {sp(rs['share_of_oracle_gain'], 3)}, "
@@ -149,7 +167,11 @@ def markdown(split, fc, rt, rt_lines):
            "the CNN is better.", "",
            f"CNN minus ridge, mean congestion met: {ci(b['cnn_minus_ridge_mean_congestion_aircraft_km'])} aircraft-km. "
            f"Below 0 means the CNN is better. Paired bootstrap over arrivals, {BOOT_N} resamples, seed {BOOT_SEED}.", "",
-           "Samples next to each other in time are correlated, so these intervals are likely too narrow.", ""])
+           "Same two, resampling whole clock hours: share of oracle gain "
+           f"{ci(rt['bootstrap_hour_blocks']['cnn_minus_ridge_share_of_oracle_gain'], 3)}, congestion met "
+           f"{ci(rt['bootstrap_hour_blocks']['cnn_minus_ridge_mean_congestion_aircraft_km'])} aircraft-km.", "",
+           "Samples and arrivals close in time are correlated, so the per-sample intervals are likely too narrow. "
+           "The clock hour intervals move each hour as one block.", ""])
 
 
 def main(split="val"):
