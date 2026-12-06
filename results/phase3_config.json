@@ -1,0 +1,41 @@
+{
+  "model": "U-Net, 3 levels, 2 conv layers per block, ReLU, output clipped at 0",
+  "inputs": "6 maps t-7 to t-2, plus sin and cos of time of day if tod",
+  "chosen": "w32_tod",
+  "width": 32,
+  "tod": true,
+  "lr": 0.001,
+  "batch": 32,
+  "max_epochs": 40,
+  "patience": 5,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "best_epoch_per_seed": {
+    "0": 13,
+    "1": 16,
+    "2": 17
+  },
+  "loss": "MSE on cells active in the train days",
+  "early_stopping": "validation MSE, all hours",
+  "selection": "lowest validation daytime RMSE with seed 0",
+  "candidates": {
+    "w16_tod": {
+      "width": 16,
+      "tod": true
+    },
+    "w16_no_tod": {
+      "width": 16,
+      "tod": false
+    },
+    "w32_tod": {
+      "width": 32,
+      "tod": true
+    }
+  },
+  "torch": "2.15.0+cpu",
+  "threads": 8,
+  "weights": "data\\models/cnn_<config>_seed<seed>.pt (not in git)"
+}
