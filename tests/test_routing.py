@@ -74,7 +74,7 @@ def test_runway_is_used_only_forward_from_the_exit():
 def trace(icao, start, rows):
     """rows of (seconds after start, east m, north m, ground speed)."""
     t0 = pd.Timestamp(start, tz="UTC")
-    return [(icao, t0 + pd.Timedelta(seconds=s), *at(e, n), gs) for s, e, n, gs in rows]
+    return [(icao, t0 + pd.Timedelta(s, unit="s"), *at(e, n), gs) for s, e, n, gs in rows]
 
 
 def test_arrival_detection_on_fake_traces():
@@ -94,7 +94,7 @@ def test_arrival_detection_on_fake_traces():
 
 
 def test_own_aircraft_is_removed_from_real_traffic():
-    p = lambda icao, mins, e, n: (icao, pd.Timestamp("2026-11-25 12:00", tz="UTC") + pd.Timedelta(minutes=mins), *at(e, n))
+    p = lambda icao, mins, e, n: (icao, pd.Timestamp("2026-11-25 12:00", tz="UTC") + pd.Timedelta(mins, unit="min"), *at(e, n))
     df = pd.DataFrame([p("own", 0, 0, 0), p("own", 1, 300, 0), p("b", 2, 0, 0), p("c", 3, 0, 0)],
                       columns=["icao", "ts", "lat", "lon"])
     g = to_grid(df, DAY)

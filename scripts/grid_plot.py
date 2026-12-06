@@ -40,8 +40,8 @@ def main(day):
             lw = 2.5 if w["tags"]["aeroway"] == "runway" else 0.7
             ax.plot([p["lon"] for p in w["geometry"]], [p["lat"] for p in w["geometry"]], color="#d62728", lw=lw,
                     alpha=0.6, zorder=2)
-        t = (day_start(day) + pd.Timedelta(minutes=int(b) * BIN_MIN)).tz_convert("America/Toronto")
-        ax.set_title(f"{t:%H:%M}-{t + pd.Timedelta(minutes=BIN_MIN):%H:%M} local: {int(g[b].sum())} aircraft-cells",
+        t = (day_start(day) + pd.Timedelta(int(b) * BIN_MIN, unit="min")).tz_convert("America/Toronto")
+        ax.set_title(f"{t:%H:%M}-{t + pd.Timedelta(BIN_MIN, unit='min'):%H:%M} local: {int(g[b].sum())} aircraft-cells",
                      fontsize=10)
         ax.set_xlim(lon0, lon1)
         ax.set_ylim(lat0, lat1)

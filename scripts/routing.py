@@ -6,8 +6,9 @@ point of the visit, which must be stopped (5 knots or less) near an OSM gate or 
 Timing: the exit falls in bin b. Every forecast uses inputs b-6 .. b-1 (the last full bin before the exit ends
 the input) and targets bin b+1. The oracle and the scoring use the real map of bin b+1 without the aircraft itself.
 Planners: shortest path, then edge cost = length x (1 + weight x congestion) with persistence, ridge, CNN (mean of
-the 3 frozen seeds) and oracle maps. Runway edges can only be used from the exit, on the landing runway, forward.
-Usage: python -m scripts.routing
+the 3 frozen seeds), each CNN seed on its own, and oracle maps. Runway edges can only be used from the exit, on the
+landing runway, forward.
+Usage: python -m scripts.routing   (Phase 5 calls run() from scripts/phase5.py)
 Writes results/phase4_val.json, results/phase4_val.md and results/phase4_example_route.png
 """
 import hashlib
@@ -40,10 +41,12 @@ STOP_KT = 5
 GATE_M = 75          # end point to the nearest OSM gate or stand
 END_SNAP_M = 150     # end point to the nearest taxiway or taxilane node. OSM has no gate lead-in lines, so
                      # Terminal 1 pier stands (D, E, F gates) sit 100 to 160 m from the nearest taxilane
-WEIGHTS = [0.5, 1, 2, 5, 10, 20]
+WEIGHTS = [0.5, 0.75, 1, 2, 5, 10, 20]
 MAX_EXTRA_PCT = 5    # weight rule: the largest weight whose oracle routes are at most 5% longer in total
 FORECASTS = ["persistence", "ridge", "cnn"]
 PLANNERS = ["shortest"] + FORECASTS + ["oracle"]
+SEED_PLANNERS = ["cnn_seed0", "cnn_seed1", "cnn_seed2"]   # extra rows, each frozen CNN seed on its own
+ROWS = PLANNERS[:-1] + SEED_PLANNERS + ["oracle"]
 HASHES = Path("results/phase3_weights_sha256.json")
 
 
@@ -163,14 +166,21 @@ def traffic_without(g, own_pts, day, t):
     return m
 
 
-def cnn_forecasts(grids, active):
-    """{(day, target bin): mean CNN map over the 3 frozen seeds}. Checks the weight hashes before loading."""
-    cfg = json.loads(Path("results/phase3_config.json").read_text())
+def check_hashes():
+    """Asserts the 3 frozen CNN weight files match their committed SHA256. Returns the hash file."""
     hashes = json.loads(HASHES.read_text())
-    assert hashes["config"] == cfg["chosen"]
-    data, preds = Samples(grids), []
     for path, h in hashes["sha256"].items():
         assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == h, f"{path} does not match {HASHES}"
+    return hashes
+
+
+def cnn_predictions(grids, active):
+    """(Samples, [prediction per frozen seed]) for every sample of the grids. Checks the weight hashes first."""
+    cfg = json.loads(Path("results/phase3_config.json").read_text())
+    hashes = check_hashes()
+    assert hashes["config"] == cfg["chosen"]
+    data, preds = Samples(grids), []
+    for path in hashes["sha256"]:
         model = UNet(HIST + 2 * cfg["tod"], cfg["width"])
         model.load_state_dict(torch.load(path))
         preds.append(predict(model, data, cfg["tod"]))
@@ -178,8 +188,15 @@ def cnn_forecasts(grids, active):
         p3 = json.loads(Path("results/phase3_val.json").read_text())["seed_runs"][0]["scores"]["daytime"]["rmse"]
         got = score(preds[0], data.g[data.day, data.t].numpy(), data.t.numpy(), active)["daytime"]["rmse"]
         assert abs(got - p3) < 1e-6, (got, p3)
-    mean = np.mean(preds, axis=0) * active
-    return {(data.days[d], t): mean[i] for i, (d, t) in enumerate(zip(data.day.tolist(), data.t.tolist()))}
+    return data, preds
+
+
+def cnn_forecasts(grids, active):
+    """{planner: {(day, target bin): map}} for the mean of the 3 frozen seeds ("cnn") and each seed on its own."""
+    data, preds = cnn_predictions(grids, active)
+    keys = list(zip([data.days[d] for d in data.day.tolist()], data.t.tolist()))
+    maps = dict(zip(SEED_PLANNERS, preds), cnn=np.mean(preds, axis=0))
+    return {p: dict(zip(keys, m * active)) for p, m in maps.items()}
 
 
 def summarise(recs, planners):
@@ -224,15 +241,17 @@ def example_map(a, net, w, path):
     ax.set_ylim(min(lats) - 0.003, max(lats) + 0.003)
     ax.set_aspect(1 / np.cos(np.radians((lat0 + lat1) / 2)))
     ax.legend(loc="best", fontsize=8)
-    t0 = (day_start(a["day"]) + pd.Timedelta(minutes=int(a["t"]) * BIN_MIN)).tz_convert("America/Toronto")
+    t0 = (day_start(a["day"]) + pd.Timedelta(int(a["t"]) * BIN_MIN, unit="min")).tz_convert("America/Toronto")
     ax.set_title(f"{a['day']} arrival exit {a['exit_ts'].tz_convert('America/Toronto'):%H:%M} local (green dot) to stand "
                  f"(red dot), weight {w:g}. Red cells: other aircraft {t0:%H:%M}-"
-                 f"{t0 + pd.Timedelta(minutes=BIN_MIN):%H:%M}.\nPicked as the arrival with the largest oracle gain. "
+                 f"{t0 + pd.Timedelta(BIN_MIN, unit='min'):%H:%M}.\nPicked as the arrival with the largest oracle gain. "
                  f"Simulation only.\n{CREDIT}", fontsize=9)
     fig.savefig(path, dpi=110, bbox_inches="tight")
 
 
-def main(split="val"):
+def run(split, weights, name):
+    """Route the arrivals of a split with each weight. With one weight it is used as given (the frozen weight), with
+    several the weight rule picks one. Writes results/<name>_example_route.png. Returns (out, md lines, kept arrivals)."""
     days = config.days(split)   # refuses the test days unless this is the final run
     G = build_graph(osm())
     net = Net(G)
@@ -245,8 +264,9 @@ def main(split="val"):
                                     json.loads(Path("results/phase2_val.json").read_text())["setup"]["ridge_alpha"]))
     cnn = cnn_forecasts(grids, active)
 
-    drops, kept, landings = Counter(), [], 0
+    drops, kept, landings, drops_by_day = Counter(), [], 0, {}
     for day, g in grids.items():
+        before = Counter(drops)
         pts = local_day_points(day)
         pts = pts[~is_vehicle(pts)]
         air = pts[~is_runway_roll(pts)]
@@ -271,7 +291,7 @@ def main(split="val"):
             own = air[air.icao == a["icao"]]
             a["real"] = traffic_without(g, own, day, a["t"])
             maps = {"persistence": g[a["t"] - LEAD] * active, "ridge": ridge_maps[a["t"]],
-                    "cnn": cnn[(day, a["t"])], "oracle": a["real"]}
+                    **{p: cnn[p][(day, a["t"])] for p in ["cnn"] + SEED_PLANNERS}, "oracle": a["real"]}
             cong_real = net.congestion(a["real"])
             try:
                 short = net.route(a, net.L)
@@ -281,7 +301,7 @@ def main(split="val"):
             se = net.edges(short)
             base = {"length": float(net.L[se].sum()), "congestion": float(cong_real[se].sum() / 1000), "changed": False}
             a["rec"], a["paths"] = {}, {}
-            for w in WEIGHTS:
+            for w in weights:
                 a["rec"][w], a["paths"][w] = {"shortest": base}, {"shortest": short}
                 for p, m in maps.items():
                     path = net.route(a, net.costs(m, w))
@@ -292,14 +312,15 @@ def main(split="val"):
             trk = pts[(pts.icao == a["icao"]) & (pts.ts >= a["exit_ts"]) & (pts.ts <= a["end_ts"])]
             a["track_lat"], a["track_lon"] = trk.lat.to_numpy(), trk.lon.to_numpy()
             kept.append(a)
+        drops_by_day[str(day)] = dict(drops - before)
         print(day, "arrivals used so far", len(kept), dict(drops), flush=True)
 
-    sweep = {w: summarise([a["rec"][w] for a in kept], PLANNERS) for w in WEIGHTS}
-    ok = [w for w in WEIGHTS if sweep[w]["oracle"]["extra_distance_pct"] <= MAX_EXTRA_PCT]
-    chosen = max(ok) if ok else min(WEIGHTS)
+    sweep = {w: summarise([a["rec"][w] for a in kept], ROWS) for w in weights}
+    ok = [w for w in weights if sweep[w]["oracle"]["extra_distance_pct"] <= MAX_EXTRA_PCT]
+    chosen = weights[0] if len(weights) == 1 else max(ok) if ok else min(weights)
     res = sweep[chosen]
     ex = max(kept, key=lambda a: a["rec"][chosen]["shortest"]["congestion"] - a["rec"][chosen]["oracle"]["congestion"])
-    example_map(ex, net, chosen, "results/phase4_example_route.png")
+    example_map(ex, net, chosen, f"results/{name}_example_route.png")
 
     snaps = lambda k: [round(float(v), 1) for v in np.quantile([a[k] for a in kept], [0.5, 0.9, 1.0])]
     out = {
@@ -312,41 +333,48 @@ def main(split="val"):
             "timing": "exit in bin b: forecast inputs b-6 .. b-1, target and scored map b+1",
             "scoring_map": "real grid of bin b+1 with the routed aircraft removed",
             "congestion_unit": "aircraft-km: km of route in each cell x other aircraft in that cell, summed",
-            "forecast_maps": "persistence (map b-1), ridge, CNN mean of 3 seeds, all zero outside cells active in train days",
+            "forecast_maps": "persistence (map b-1), ridge, CNN mean of 3 seeds, each CNN seed alone, "
+                             "all zero outside cells active in train days",
             "runway_rule": "runway edges only from the exit, on the landing runway, in the direction of travel",
-            "weights_tried": WEIGHTS,
-            "weight_rule": f"largest weight whose oracle routes are at most {MAX_EXTRA_PCT}% longer than shortest in total",
+            "weights_tried": weights,
+            "weight_rule": f"largest weight whose oracle routes are at most {MAX_EXTRA_PCT}% longer than shortest in total"
+                           if len(weights) > 1 else "frozen weight from the validation days, not picked here",
             "chosen_weight": chosen},
-        "arrivals": {"landing_visits": landings, "used": len(kept), "dropped": dict(drops),
+        "arrivals": {"landing_visits": landings, "used": len(kept), "dropped": dict(drops), "dropped_per_day": drops_by_day,
                      "used_per_day": {str(d): sum(a["day"] == d for a in kept) for d in days},
                      "exit_snap_m_median_p90_max": snaps("exit_snap_m"), "end_snap_m_median_p90_max": snaps("end_snap_m")},
         "results": res,
-        "weight_sweep": {str(w): sweep[w] for w in WEIGHTS},
+        "weight_sweep": {str(w): sweep[w] for w in weights},
         "example": {"day": str(ex["day"]), "icao": ex["icao"], "exit_utc": str(ex["exit_ts"]), "target_bin": int(ex["t"]),
                     "routes": ex["rec"][chosen]},
     }
-    Path(f"results/phase4_{split}.json").write_text(json.dumps(out, indent=2))
 
     f = lambda v, d=3: "n/a" if v is None else f"{v:.{d}f}"
-    lines = [f"# Phase 4: routing real arrivals on {split} days", "",
-             f"Days {days[0]} to {days[-1]}. {len(kept)} arrivals routed from runway exit to stand "
-             f"({landings} landings found, {sum(drops.values())} dropped). Weight {chosen:g}, picked by the rule: "
+    lines = [f"Days {days[0]} to {days[-1]}. {len(kept)} arrivals routed from runway exit to stand "
+             f"({landings} landings found, {sum(drops.values())} dropped). Weight {chosen:g}, "
              f"{out['setup']['weight_rule']}. Congestion met is scored on the real traffic 5 to 10 minutes after the "
              "exit bin, with the routed aircraft removed, in aircraft-km. Simulation only, no taxi time claims.", "",
              "| Planner | Congestion met (mean aircraft-km) | Share of oracle gain | Route changed | Less congestion | "
              "More congestion | Mean length (m) | Extra distance |",
              "|---|---|---|---|---|---|---|---|"]
-    for p in PLANNERS:
+    for p in ROWS:
         r = res[p]
         lines.append(f"| {p} | {r['mean_congestion_aircraft_km']:.4f} | {f(r['share_of_oracle_gain'])} | "
                      f"{r['share_route_changed']:.3f} | {r['share_less_congestion']:.3f} | {r['share_more_congestion']:.3f} | "
                      f"{r['mean_length_m']:.0f} | {r['extra_distance_pct']:.2f}% |")
     lines += ["", "Weight sweep (share of oracle gain, extra distance):", "",
               "| Weight | " + " | ".join(PLANNERS[1:]) + " |", "|---" * len(PLANNERS) + "|"]
-    for w in WEIGHTS:
+    for w in weights:
         lines.append(f"| {w:g} | " + " | ".join(f"{f(sweep[w][p]['share_of_oracle_gain'])}, "
                                               f"{sweep[w][p]['extra_distance_pct']:.1f}%" for p in PLANNERS[1:]) + " |")
     lines += ["", "Landings dropped: " + ", ".join(f"{k} {v}" for k, v in sorted(drops.items())) + ".", ""]
+    return out, lines, kept
+
+
+def main(split="val"):
+    out, lines, _ = run(split, WEIGHTS, "phase4")
+    lines = [f"# Phase 4: routing real arrivals on {split} days", ""] + lines
+    Path(f"results/phase4_{split}.json").write_text(json.dumps(out, indent=2))
     Path(f"results/phase4_{split}.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 

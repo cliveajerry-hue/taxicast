@@ -113,6 +113,25 @@ Step D: routing and scoring
 Step E: tests
 Tests for graph building, edge cost, arrival detection on a fake trace, own aircraft removal, and that test days stay locked.
 
+## Phase 5 decisions (planning chat, Dec 6 2026)
+Step A: validation days only. Do not load any test day in this step.
+1. Add weight 0.75 to the routing weight sweep. Keep the same rule: the largest weight whose oracle routes are at most 5% longer in total.
+2. Route with each CNN seed on its own as extra planners, and report the spread. The mean-of-seeds CNN stays the main CNN row.
+3. Paired bootstrap, 1,000 resamples, fixed seed. For routing, resample arrivals and get a 95% interval for CNN minus ridge share of oracle gain and mean congestion met. For forecasting, resample samples and get a 95% interval for CNN minus ridge daytime RMSE.
+4. Find out why "exit not near runway" drops jumped on Nov 28 and 29. Report the cause. Change the rule only if it is a bug, not to get more arrivals.
+5. Fix the leftover timedelta deprecation warnings.
+6. Write every frozen setting to results/phase5_frozen.json: routing weight, snap limits, drop rules, ridge alpha, CNN weight hashes, bootstrap seed, and anything else Step B will use. Commit and push.
+7. Then stop with "⏸️ PAUSED". Report the Step A results and say: waiting for the planning chat to check the frozen setup, type "go" to run the test.
+
+Step B: only after Abel types "go" in this same session.
+1. Set TAXICAST_FINAL_RUN=1. Check the CNN weight hashes first.
+2. Fit the baselines on train days only, exactly as before. Use the frozen settings with no changes.
+3. Forecasting table on the test days: all baselines, the CNN mean and its spread over seeds, plus the bootstrap interval.
+4. Routing table on the test days: all planners, per-seed CNN spread, plus the bootstrap interval. Save one example route map.
+5. Write results/phase5_test.json and .md. Commit with Clive as the only author, no co-author lines, and push.
+6. No changes after this run, whatever the numbers are. If the CNN loses, that is the result.
+7. End with "✅ DONE" and the full results.
+
 ## Routing setup
 - Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
 - For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.
@@ -145,3 +164,7 @@ Nice: ConvLSTM, demo map on GitHub Pages, per-hour error breakdown, comparing ro
 - Every number in the README must come from a committed results file.
 - Plain, simple language in the README. No em dashes or semicolons.
 - Stop and report to the planning chat at the end of Phase 0, and if a result changes the plan.
+- End every reply with one status line Abel can't miss.
+  - "✅ DONE" only when the whole task is finished, committed and pushed, and nothing is still running. Then say exactly what to send back to the planning chat.
+  - "⏳ STILL RUNNING" when a download, training run or other background job is still going. Say what is running and roughly how long it will take. Never write DONE while anything is still running.
+  - "⏸️ PAUSED" when waiting for Abel or the planning chat. Say exactly what is needed and what to type to carry on.

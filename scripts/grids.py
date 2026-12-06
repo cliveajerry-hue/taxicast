@@ -33,7 +33,7 @@ def is_runway_roll(df):
 
 
 def day_start(day):
-    return pd.Timestamp(day, tz="UTC") + pd.Timedelta(hours=DAY_START_UTC_HOUR)
+    return pd.Timestamp(day, tz="UTC") + pd.Timedelta(DAY_START_UTC_HOUR, unit="h")
 
 
 def local_day_points(day, ground_dir=GROUND_DIR):
@@ -41,7 +41,7 @@ def local_day_points(day, ground_dir=GROUND_DIR):
     files = [Path(ground_dir) / f"{d}.parquet" for d in (day, day + timedelta(days=1))]
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     start = day_start(day)
-    df = df[(df.ts >= start) & (df.ts < start + pd.Timedelta(days=1))]
+    df = df[(df.ts >= start) & (df.ts < start + pd.Timedelta(1, unit="D"))]
     return df.drop_duplicates(["icao", "ts"])  # traces near midnight can sit in both UTC files
 
 
@@ -61,8 +61,8 @@ def cell_rc(lat, lon):
 def to_grid(df, day):
     """Count distinct aircraft per (5-min bin, row, col). Row 0 is the north edge. Points outside the box or day are dropped."""
     start = day_start(day)
-    df = df[in_box(df.lat, df.lon) & (df.ts >= start) & (df.ts < start + pd.Timedelta(days=1))]
-    t = ((df.ts - start) // pd.Timedelta(minutes=BIN_MIN)).to_numpy()
+    df = df[in_box(df.lat, df.lon) & (df.ts >= start) & (df.ts < start + pd.Timedelta(1, unit="D"))]
+    t = ((df.ts - start) // pd.Timedelta(BIN_MIN, unit="min")).to_numpy()
     r, c = cell_rc(df.lat, df.lon)
     cells = pd.DataFrame({"t": t, "r": r, "c": c, "icao": df.icao.to_numpy()}).drop_duplicates()
     g = np.zeros((N_BINS, GRID_N, GRID_N), dtype=np.uint8)
@@ -100,7 +100,7 @@ def main():
         g = to_grid(air, day)
         np.save(GRID_DIR / f"{day}.npy", g)
         busy = g.sum(axis=(1, 2))
-        by_hour = air.groupby(((air.ts - day_start(day)) // pd.Timedelta(hours=1))).icao.nunique()
+        by_hour = air.groupby(((air.ts - day_start(day)) // pd.Timedelta(1, unit="h"))).icao.nunique()
         rows.append({
             "day": str(day), "split": split_of[day],
             "aircraft": int(air.icao.nunique()),

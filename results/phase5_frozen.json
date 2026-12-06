@@ -1,0 +1,173 @@
+{
+  "note": "Frozen after Phase 5 step A on validation days. The test run refuses to start if anything differs.",
+  "data": {
+    "grid_box_lat_lat_lon_lon": [
+      43.657,
+      43.696,
+      -79.667,
+      -79.596
+    ],
+    "grid_n": 64,
+    "bin_min": 5,
+    "day_start_utc_hour": 9,
+    "runway_roll_gs_over_kt": 40,
+    "vehicles": "non-transponder ADS-B, no aircraft type, or type SERV",
+    "split": {
+      "train": [
+        "2026-11-04",
+        "2026-11-05",
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08",
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24"
+      ],
+      "val": [
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29"
+      ],
+      "test": [
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04"
+      ]
+    }
+  },
+  "forecast": {
+    "input_bins": 6,
+    "lead_bins": 2,
+    "daytime_bins": [
+      36,
+      228
+    ],
+    "top_k": 10,
+    "hotspot_tie_seed": 0,
+    "outage_rule": "daytime bin with an empty grid, samples touching one are dropped",
+    "scored_cells": "cells with an aircraft in any train day"
+  },
+  "ridge": {
+    "alpha": 0.1,
+    "features": "own cell and 8 neighbours x 6 input maps, plus intercept",
+    "fit_on": "train days"
+  },
+  "time_of_day_mean": {
+    "fit_on": "train days, outage bins ignored"
+  },
+  "cnn": {
+    "phase3_config": {
+      "model": "U-Net, 3 levels, 2 conv layers per block, ReLU, output clipped at 0",
+      "inputs": "6 maps t-7 to t-2, plus sin and cos of time of day if tod",
+      "chosen": "w32_tod",
+      "width": 32,
+      "tod": true,
+      "lr": 0.001,
+      "batch": 32,
+      "max_epochs": 40,
+      "patience": 5,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "best_epoch_per_seed": {
+        "0": 13,
+        "1": 16,
+        "2": 17
+      },
+      "loss": "MSE on cells active in the train days",
+      "early_stopping": "validation MSE, all hours",
+      "selection": "lowest validation daytime RMSE with seed 0",
+      "candidates": {
+        "w16_tod": {
+          "width": 16,
+          "tod": true
+        },
+        "w16_no_tod": {
+          "width": 16,
+          "tod": false
+        },
+        "w32_tod": {
+          "width": 32,
+          "tod": true
+        }
+      },
+      "torch": "2.15.0+cpu",
+      "threads": 8,
+      "weights": "data\\models/cnn_<config>_seed<seed>.pt (not in git)"
+    },
+    "weights_sha256": {
+      "data/models/cnn_w32_tod_seed0.pt": "4d966105a3939e2c67235ca9ed7535761318b187d143796a0be354778a7dc217",
+      "data/models/cnn_w32_tod_seed1.pt": "6083873947f489601636cd6521213cde9369e42e8319a17c923cc8582662989a",
+      "data/models/cnn_w32_tod_seed2.pt": "bf8dd715938468a2f3d4ca8d719cf0a5855c946a692e5e1640b065e252ad2fde"
+    },
+    "main_row": "mean of the 3 seeds",
+    "routing_map": "mean of the 3 seed predictions"
+  },
+  "routing": {
+    "weight": 0.75,
+    "weights_tried_on_val": [
+      0.5,
+      0.75,
+      1,
+      2,
+      5,
+      10,
+      20
+    ],
+    "weight_rule": "largest weight whose oracle routes are at most 5% longer in total",
+    "visit_gap_s": 600,
+    "landing_first_point_over_kt": 40,
+    "exit_near_runway_m": 50,
+    "end_stopped_kt": 5,
+    "end_near_gate_m": 75,
+    "end_snap_m": 150,
+    "graph_segment_m": 25,
+    "drop_rules": [
+      "never_slowed",
+      "exit_not_near_runway",
+      "end_not_stopped",
+      "end_not_near_gate",
+      "end_too_far_from_taxi_graph",
+      "start_and_end_same_node",
+      "forecast_window_outside_day_or_outage",
+      "no_path"
+    ],
+    "planners": [
+      "shortest",
+      "persistence",
+      "ridge",
+      "cnn",
+      "cnn_seed0",
+      "cnn_seed1",
+      "cnn_seed2",
+      "oracle"
+    ],
+    "osm_cache_sha256": "006a7c628ac083274a0abc1c8e6becb26ac395039ed005ac92da5aa126f10964"
+  },
+  "bootstrap": {
+    "seed": 0,
+    "resamples": 1000,
+    "interval": "2.5 and 97.5 percentiles, paired",
+    "forecast": "resample daytime samples, CNN (mean of seed RMSEs) minus ridge daytime RMSE",
+    "routing": "resample arrivals, CNN minus ridge share of oracle gain and mean congestion met"
+  }
+}
