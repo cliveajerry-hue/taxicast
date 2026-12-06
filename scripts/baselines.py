@@ -12,7 +12,7 @@ import numpy as np
 from scripts.grids import load_grids
 from scripts.scoring import DAY_BINS, HIST, LEAD, SPAN, active_cells, inputs, outage_bins, sample_targets, score
 
-RIDGE_ALPHA = 1.0
+RIDGE_ALPHAS = [0.1, 1.0, 10.0, 100.0]  # picked on validation days by daytime RMSE
 OFFSETS = [(dr, dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1)]
 
 
@@ -40,8 +40,8 @@ def ridge_features(g, ts, active):
     return np.stack(cols, axis=-1).reshape(-1, len(cols))
 
 
-def fit_ridge(train, active):
-    """Closed-form ridge with an unpenalised intercept, summing X'X day by day so no day needs all rows at once."""
+def normal_equations(train, active):
+    """X'X and X'y for the ridge (intercept last), summed day by day so no day needs all rows at once."""
     d = HIST * len(OFFSETS) + 1
     xtx, xty = np.zeros((d, d)), np.zeros(d)
     for g in train.values():
@@ -50,24 +50,40 @@ def fit_ridge(train, active):
         y = g[ts][:, active].reshape(-1).astype(float)
         xtx += x.T @ x
         xty += x.T @ y
-    pen = RIDGE_ALPHA * np.eye(d)
+    return xtx, xty
+
+
+def solve_ridge(xtx, xty, alpha):
+    """Closed-form ridge. The intercept is not penalised."""
+    pen = alpha * np.eye(len(xtx))
     pen[-1, -1] = 0
     return np.linalg.solve(xtx + pen, xty)
+
+
+def ridge_model(w):
+    def ridge(g, ts, act):
+        out = np.zeros((len(ts),) + g.shape[1:])
+        out[:, act] = (ridge_features(g, ts, act) @ w[:-1] + w[-1]).reshape(len(ts), -1)
+        return out.clip(0)  # counts cannot be negative
+    return ridge
+
+
+def table(results):
+    """Markdown rows: main metrics first (RMSE, daytime top 10 hit rate), MAE as secondary columns."""
+    lines = ["| Model | RMSE all hours | RMSE daytime | Top 10 hit rate (day) | MAE all hours | MAE daytime | MAE busy cells (day) |",
+             "|---|---|---|---|---|---|---|"]
+    for name, r in results.items():
+        a, d = r["all_hours"], r["daytime"]
+        lines.append(f"| {name} | {a['rmse']:.4f} | {d['rmse']:.4f} | {d['top10_hit_rate']:.3f} | "
+                     f"{a['mae']:.4f} | {d['mae']:.4f} | {d['mae_busy_cells']:.3f} |")
+    return lines
 
 
 def main():
     train, val = load_grids("train"), load_grids("val")
     active = active_cells(train.values())
     tod = time_of_day_mean(train)
-    w = fit_ridge(train, active)
-
-    def ridge(g, ts, act):
-        out = np.zeros((len(ts),) + g.shape[1:])
-        out[:, act] = (ridge_features(g, ts, act) @ w[:-1] + w[-1]).reshape(len(ts), -1)
-        return out.clip(0)  # counts cannot be negative
-
-    models = {"all_zeros": zeros, "persistence": persistence,
-              "time_of_day_mean": lambda g, ts, _: tod[ts], "ridge": ridge}
+    xtx, xty = normal_equations(train, active)
 
     masking = {}
     for name, grids in (("train", train), ("val", val)):
@@ -80,33 +96,33 @@ def main():
     ts_all = [sample_targets(g) for g in val.values()]
     true = np.concatenate([g[ts] for g, ts in zip(val.values(), ts_all)])
     tbins = np.concatenate(ts_all)
-    results = {name: score(np.concatenate([f(g, ts, active) for g, ts in zip(val.values(), ts_all)]), true, tbins, active)
-               for name, f in models.items()}
+    run = lambda f: score(np.concatenate([f(g, ts, active) for g, ts in zip(val.values(), ts_all)]), true, tbins, active)
+
+    sweep = {a: run(ridge_model(solve_ridge(xtx, xty, a))) for a in RIDGE_ALPHAS}
+    alpha = min(RIDGE_ALPHAS, key=lambda a: sweep[a]["daytime"]["rmse"])
+    w = solve_ridge(xtx, xty, alpha)
+    results = {name: run(f) for name, f in {"all_zeros": zeros, "persistence": persistence,
+                                            "time_of_day_mean": lambda g, ts, _: tod[ts]}.items()}
+    results["ridge"] = sweep[alpha]
 
     out = {
         "split": "val", "days": [str(d) for d in val],
         "setup": {"input_bins": HIST, "lead_bins": LEAD, "bin_min": 5, "top_k": 10,
                   "daytime_bins": [DAY_BINS.start, DAY_BINS.stop], "active_cells": int(active.sum()),
-                  "ridge_alpha": RIDGE_ALPHA, "ridge_features": "own cell and 8 neighbours x 6 input maps, plus intercept"},
+                  "ridge_alpha": alpha, "ridge_features": "own cell and 8 neighbours x 6 input maps, plus intercept"},
         "masking": masking,
         "ridge_weights_own_cell_by_input_oldest_first": [round(float(w[k * 9 + 4]), 4) for k in range(HIST)],
         "ridge_intercept": round(float(w[-1]), 5),
+        "ridge_alpha_sweep_daytime_rmse": {str(a): sweep[a]["daytime"]["rmse"] for a in RIDGE_ALPHAS},
         "results": results,
     }
     Path("results/phase2_val.json").write_text(json.dumps(out, indent=2))
 
-    f = lambda v, d=4: "n/a" if v is None else f"{v:.{d}f}"
-    lines = ["# Phase 2: baselines on validation days",
-             "",
+    lines = ["# Phase 2: baselines on validation days", "",
              f"Validation days {out['days'][0]} to {out['days'][-1]}. Input 30 minutes, forecast 10 minutes ahead. "
-             f"MAE is per cell on the {int(active.sum())} cells ever active in the train days. "
-             "Hotspots are the top 10 busiest cells.",
-             "",
-             "| Model | MAE all hours | MAE daytime | Hotspot precision (day) | Hotspot recall (day) |",
-             "|---|---|---|---|---|"]
-    for name, r in results.items():
-        a, d = r["all_hours"], r["daytime"]
-        lines.append(f"| {name} | {f(a['mae'])} | {f(d['mae'])} | {f(d['hot_precision'], 3)} | {f(d['hot_recall'], 3)} |")
+             f"Errors are per cell on the {int(active.sum())} cells ever active in the train days. "
+             f"Ridge alpha {alpha:g}, picked from {RIDGE_ALPHAS} by daytime RMSE on these days.", ""]
+    lines += table(results)
     lines += ["", "Samples dropped by the outage rule: "
               + ", ".join(f"{k} {v['samples_dropped']} of {v['samples_possible']}" for k, v in masking.items())
               + ". Test days are not loaded in Phase 2.", ""]

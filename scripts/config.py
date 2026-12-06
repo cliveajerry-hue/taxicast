@@ -10,6 +10,8 @@ from datetime import date, timedelta
 GRID_BOX = (43.657, 43.696, -79.667, -79.596)
 GRID_N = 64
 BIN_MIN = 5
+# Faster than this on the ground is a takeoff or landing roll, not taxiing
+MAX_TAXI_GS_KT = 40
 # A local day runs 4 am to 4 am Toronto time. After DST ended on Nov 1 that is 09:00 UTC every day.
 DAY_START_UTC_HOUR = 9
 

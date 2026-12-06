@@ -71,6 +71,24 @@ Plot one day's ground points over the OSM taxiway map.
 5. Baselines: persistence (next = current), time-of-day average from the train days, and one shared ridge regression over all cells using each cell's recent values and its neighbours. An all-zeros model is the sanity floor. The ridge is solved in closed form with NumPy (normal equations summed day by day), so scikit-learn is not needed.
 6. Results on validation days committed to results/ as JSON plus a short markdown table. Tests cover the masking rule and the scoring module.
 
+## Phase 3 decisions (planning chat, Dec 6 2026)
+Step A: fixes before the CNN
+1. Runway rolls: aircraft points with ground speed over 40 knots are dropped before gridding (takeoff and landing rolls, not taxi traffic). Points with no ground speed are kept and their share is reported. All 31 grids are rebuilt from the saved Parquet files and phase1_summary.json is committed again. The sanity plot is redone to check the runways are mostly empty.
+2. Metrics in scripts/scoring.py: add RMSE per active cell and MAE on busy cells (true value above 0). The daytime hotspot result is renamed "top 10 hit rate". MAE stays as a secondary column. Main metrics from now on: RMSE (all hours and daytime) and the daytime top 10 hit rate.
+3. Hotspot ties: ties among predicted cells are broken in a random order with a fixed seed, not by cell index.
+4. Ridge: alpha 0.1, 1, 10 and 100 are tried on validation days only. The best by daytime RMSE is kept.
+5. Baselines are rerun and results/phase2_val.json and .md committed again. If the order of the baselines changes in a surprising way, or anything looks off, stop and report before Step B.
+
+Step B: the CNN
+1. CPU PyTorch installed in the .venv and pinned in requirements.txt.
+2. Small PyTorch CNN (a few conv layers or a small U-Net). Input: the same 6 maps the baselines use. Extra time of day channels (sin and cos) are allowed. Output: the map 10 minutes ahead. Predictions are clipped at 0.
+3. Trained on train days only, with MSE loss. Validation days are used only for early stopping and picking settings. Test days are never loaded.
+4. The final chosen setup is run with 3 seeds and the mean and spread are reported, so one lucky run does not decide the result.
+5. Scored with the same scoring.py as the baselines. One table with all baselines and the CNN goes to results/phase3_val.json and .md.
+6. The chosen config and seed are saved in a committed file (results/phase3_config.json) so Phase 5 can rerun it exactly. Model weights stay out of git.
+7. Tests: the dataset only uses train days for training, and test days stay locked.
+8. If the CNN does not beat ridge, that is the result. It is written up honestly. No extra tuning to force a win.
+
 ## Routing setup
 - Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
 - For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.

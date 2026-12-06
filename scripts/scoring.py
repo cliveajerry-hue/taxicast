@@ -11,6 +11,7 @@ HIST, LEAD = 6, 2
 SPAN = HIST + LEAD          # bins from the first input to the target, target included
 DAY_BINS = range(36, 228)   # 7 am to 11 pm local (day starts at 4 am, 12 bins per hour)
 TOP_K = 10
+TIE_SEED = 0
 
 
 def outage_bins(g):
@@ -39,20 +40,22 @@ def active_cells(train_grids):
 
 def _scope(pred, true):
     """pred, true: (n, A) values on active cells. Micro-averaged over all samples."""
-    mae = float(np.abs(pred - true).mean())
+    err = pred - true
+    busy = true > 0
     # true hotspots: the 10 busiest cells, ties at the 10th value all count, empty cells never count
     k = min(TOP_K, true.shape[1])
     kth = -np.sort(-true, axis=1)[:, k - 1:k]
-    n_true = np.minimum(TOP_K, (true > 0).sum(axis=1))
-    # predicted hotspots: the model's 10 highest cells (stable index order breaks ties), only if above 0
-    top = np.argsort(-pred, axis=1, kind="stable")[:, :k]
+    n_true = np.minimum(TOP_K, busy.sum(axis=1))
+    # predicted hotspots: the model's 10 highest cells, only if above 0. Ties broken by a fixed random
+    # order (same for every model), so tied cells are not picked by cell index.
+    tiebreak = np.random.default_rng(TIE_SEED).random(pred.shape)
+    top = np.lexsort((tiebreak, -pred), axis=1)[:, :k]
     p_top, t_top = np.take_along_axis(pred, top, 1), np.take_along_axis(true, top, 1)
-    is_pred = p_top > 0
-    hits = (is_pred & (t_top > 0) & (t_top >= kth)).sum()
-    n_pred = is_pred.sum()
-    return {"mae": mae,
-            "hot_precision": float(hits / n_pred) if n_pred else None,
-            "hot_recall": float(hits / n_true.sum()),
+    hits = ((p_top > 0) & (t_top > 0) & (t_top >= kth)).sum()
+    return {"rmse": float(np.sqrt((err ** 2).mean())),
+            "mae": float(np.abs(err).mean()),
+            "mae_busy_cells": float(np.abs(err[busy]).mean()),
+            "top10_hit_rate": float(hits / n_true.sum()),
             "samples": len(true)}
 
 

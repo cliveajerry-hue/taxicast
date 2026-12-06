@@ -1,6 +1,6 @@
 """Phase 1 pipeline: turn saved UTC ground points into one traffic grid per local day.
 
-Each local day (4 am to 4 am Toronto) joins two UTC files, drops ground vehicles, and becomes an
+Each local day (4 am to 4 am Toronto) joins two UTC files, drops ground vehicles and runway rolls, and becomes an
 array of shape (288, 64, 64): one 64x64 map per 5 minutes. Each cell holds the number of distinct
 aircraft seen in it during those 5 minutes.
 Usage: python -m scripts.grids
@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from scripts import config
-from scripts.config import BIN_MIN, DAY_START_UTC_HOUR, GRID_BOX, GRID_N
+from scripts.config import BIN_MIN, DAY_START_UTC_HOUR, GRID_BOX, GRID_N, MAX_TAXI_GS_KT
 from scripts.download_day import OUT_DIR as GROUND_DIR
 
 GRID_DIR = Path("data/grids")
@@ -25,6 +25,11 @@ N_BINS = 24 * 60 // BIN_MIN
 def is_vehicle(df):
     """Ground vehicles (tugs, trucks) use non-transponder ADS-B, have no aircraft type, or are type SERV."""
     return (df.source != "adsb_icao") | df.type.isna() | (df.type == "SERV")
+
+
+def is_runway_roll(df):
+    """Points faster than taxi speed (takeoff and landing rolls). Points with no ground speed are kept."""
+    return df.gs > MAX_TAXI_GS_KT  # NaN compares False
 
 
 def day_start(day):
@@ -80,7 +85,8 @@ def main():
             rows.append({"day": str(day), "split": split_of[day], "missing": Path(e.filename).name})
             continue
         veh = is_vehicle(df)
-        air = df[~veh]
+        roll = ~veh & is_runway_roll(df)
+        air = df[~veh & ~roll]
         g = to_grid(air, day)
         np.save(GRID_DIR / f"{day}.npy", g)
         busy = g.sum(axis=(1, 2))
@@ -91,6 +97,8 @@ def main():
             "points": len(air),
             "vehicles_dropped": int(df[veh].icao.nunique()),
             "vehicle_points_dropped": int(veh.sum()),
+            "runway_roll_points_dropped": int(roll.sum()),
+            "share_points_no_ground_speed": round(float(air.gs.isna().mean()), 4),
             "grid_aircraft_bins_mean": round(float(busy.mean()), 1),
             "fewest_aircraft_in_an_hour_7am_11pm": int(by_hour.reindex(range(3, 19), fill_value=0).min()),
             # 07:00 to 23:00 local is bins 36 to 228
@@ -112,11 +120,15 @@ def main():
     summary = {
         "grid": {"box_lat_lat_lon_lon": GRID_BOX, "cells": GRID_N, "bin_min": BIN_MIN,
                  "day": f"{DAY_START_UTC_HOUR:02d}:00 UTC to {DAY_START_UTC_HOUR:02d}:00 UTC (4 am Toronto)"},
+        "filters": {"vehicles": "non-transponder ADS-B, no aircraft type, or type SERV",
+                    "runway_rolls": f"aircraft points with ground speed over {MAX_TAXI_GS_KT} knots, points with no ground speed kept"},
         "flag_rules": {"thin": "aircraft under 70% or points under 60% of the median day",
                        "gap": "30+ minutes with no aircraft in the grid between 7 am and 11 pm local"},
         "median_aircraft": med_air, "median_points": med_pts,
         "days": rows,
     }
+    summary["share_points_no_ground_speed_all_days"] = round(
+        sum(r["share_points_no_ground_speed"] * r["points"] for r in ok) / sum(r["points"] for r in ok), 4)
     SUMMARY.parent.mkdir(exist_ok=True)
     SUMMARY.write_text(json.dumps(summary, indent=2))
     print(json.dumps({k: v for k, v in summary.items() if k != "days"}, indent=2))

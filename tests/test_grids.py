@@ -5,7 +5,7 @@ import pytest
 
 from scripts import config
 from scripts.config import GRID_BOX
-from scripts.grids import is_vehicle, local_day_points, to_grid
+from scripts.grids import is_runway_roll, is_vehicle, local_day_points, to_grid
 
 DAY = date(2026, 11, 10)
 LAT0, LAT1, LON0, LON1 = GRID_BOX
@@ -35,6 +35,11 @@ def test_vehicle_filter():
     df = pd.DataFrame({"source": ["adsb_icao", "adsb_icao_nt", "adsb_icao", "adsb_icao", "mlat"],
                        "type": ["B38M", "B38M", None, "SERV", "A320"]})
     assert is_vehicle(df).tolist() == [False, True, True, True, True]
+
+
+def test_runway_roll_filter_keeps_taxi_speed_and_missing_speed():
+    df = pd.DataFrame({"gs": [0, 15, 40, 40.5, 140, None]})
+    assert is_runway_roll(df).tolist() == [False, False, False, True, True, False]
 
 
 def test_grid_counts_distinct_aircraft_per_cell_and_bin():
