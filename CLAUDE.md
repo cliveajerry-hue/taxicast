@@ -1,0 +1,93 @@
+# CLAUDE.md: TaxiCast
+
+This file is a copy of the agreed plan (SPEC.md) with the working rules first. If the plan changes, update both.
+
+## Working rules
+- Windows 11 with Smart App Control: always use the .venv Python and run tools as python -m (for example python -m pytest).
+- Commits authored by Clive only. No Claude co-author lines.
+- No code copied from the team competition repo.
+- Never commit raw data or large files. Data folders go in .gitignore.
+- Never use test days for tuning. The test run happens once, at the end, with a frozen setup.
+- Every number in the README must come from a committed results file.
+- Plain, simple language in the README. No em dashes or semicolons.
+- Stop and report to the planning chat at the end of Phase 0, and if a result changes the plan.
+
+## Plan: Project 2 Spec: TaxiCast, forecasting ground traffic at Toronto Pearson (YYZ)
+
+Status: AGREED by Abel (Dec 5, 2026, planning chat 2).
+Built with Claude Code (new session, Opus 5.5). The repo's CLAUDE.md is a copy of this plan with the working rules below. Name "TaxiCast" is a working name, Abel can change it.
+
+## The story (why this project)
+In the I4 2026 case competition (Mar to Apr 2026) Clive's team pitched a CNN that predicts Pearson ground traffic and routes taxiing aircraft around congestion. The idea was good, but the model was only judged by its training loss, with no baseline and no test set, so it proved nothing. This project rebuilds it solo, from scratch, and does it properly: real data, simple baselines, a held-out test, and an honest answer to "does the model actually help?"
+Interview line: "We pitched this at a case competition, but we never proved the model worked. So I rebuilt it on my own and measured it against simple baselines."
+It fills the gap AlertSense and Munchie leave: a model Clive trained himself is the core of the project (ML engineer target).
+
+**Rules:** new code only. Do not copy code from the team repo (UnknownW0rlds/Case-Comp-2026-FAJC). Only public data. Resume credit line: "rebuilt solo from a team case competition idea".
+
+## What it does
+1. Downloads public ADS-B flight data, keeps only aircraft on the ground at YYZ, and turns positions into traffic maps (a grid over the airport, one map per 5 minutes).
+2. Forecasts the next 10 minutes of ground traffic from the last 30 minutes.
+3. Compares a PyTorch CNN against simple baselines on days the model never saw.
+4. Builds the taxiway network from OpenStreetMap and routes real arriving aircraft (runway exit to gate) three ways: plain shortest path, path avoiding predicted congestion, and path avoiding the real future congestion (the best case).
+5. Measures how much congestion each route runs into, using the real traffic that actually happened.
+6. README with results tables, maps and an honest write-up. Optional static demo map on GitHub Pages.
+
+## How it hits the targets
+| Part | Shows | Matches |
+|---|---|---|
+| Data pipeline from raw ADS-B | Data engineering, messy real data | ML engineer, software |
+| CNN vs baselines, held-out test | Training and honest model evaluation | ML engineer, Microsoft AI/ML (model evaluation) |
+| Graph routing on OSM taxiways | Algorithms (Dijkstra), graphs | Software engineer, SYDE 223 |
+| Tests and CI | Engineering habits | All roles |
+
+## Data
+- **Main: adsb.lol historical data** (github.com/adsblol/globe_history_2026). Free, open license (ODbL 1.0, must credit it in the README). One release per day. Each day is split tar parts that join into one folder with one gzipped JSON trace file per aircraft. Traces include ground positions.
+- **Backup: ADS-B Exchange free sample data** (1st of each month only, samples.adsbexchange.com).
+- **Taxiways and gates:** OpenStreetMap via the Overpass API (aeroway=taxiway, runway, gate, parking_position around YYZ). Credit OSM in the README.
+- **Disk plan:** process one day at a time (download, keep only YYZ ground points, save a small Parquet file, delete the raw download). Never commit raw data to Git.
+- **Target size:** about 30 days. Split by whole days: about 20 train, 5 validation, 5 test. The test days stay locked until the final run.
+
+## Phase 0 gate: is the data good enough? (do this first)
+Download 1 or 2 days and check, before building anything else:
+- How many aircraft per day show ground positions at YYZ?
+- How often do ground positions update, and do they cover the taxiways or only parts of the airport?
+- How big is one day's download, and how long does it take?
+Plot one day's ground points over the OSM taxiway map.
+**If coverage is good:** carry on with the plan below.
+**If coverage is patchy:** use a coarser grid (for example airport zones instead of 64x64 cells), or the ADS-B Exchange backup. Report what was found to the planning chat before changing the plan.
+
+## Forecasting setup
+- Grid: about 64x64 cells over the airport ground area (exact size set in Phase 0).
+- Time step: 5 minutes. Input: last 6 maps (30 minutes). Output: the map 10 minutes ahead (2 steps). Settings can change in Phase 0 if the data calls for it, but must be fixed before any test-day run.
+- Value in each cell: number of distinct aircraft on the ground in that cell during the 5 minutes.
+**Baselines:**
+1. Persistence: "next = current".
+2. Time-of-day average from the training days.
+3. A simple linear model (ridge regression) on recent cell values.
+**Model:** small PyTorch CNN (a few conv layers, possibly a small U-Net). Optional extra: ConvLSTM. Trained on training days, tuned on validation days only.
+**Metrics:** mean absolute error per cell, plus hotspot precision and recall (did it find the top 10 busiest cells?). Every model scored the same way on the same days.
+**Honesty rules:** test days used once, with a frozen setup. If the CNN doesn't beat the baselines, that's the result and it gets written up (same as the AlertSense LSTM).
+
+## Routing setup
+- Taxiway graph from OSM (networkx). Edge cost = length x (1 + weight x congestion in that edge's cells).
+- For real arrivals on the test days: start = runway exit point from the trace, end = gate or stand where the aircraft stopped.
+- Three routes: shortest path, predicted-congestion path (uses the model's forecast), oracle path (uses the real future traffic, best possible).
+- Score each route against the real traffic that happened: congestion met along the route, and extra distance versus the shortest path.
+- This is a simulation. Do not claim real taxi time saved. The "7 minutes extra taxi time" figure from the competition is background research only.
+
+## Tech stack
+Python, pandas, NumPy, PyArrow (Parquet), PyTorch, scikit-learn (ridge baseline), networkx, shapely, matplotlib, pytest, GitHub Actions. Optional: folium for the demo map on GitHub Pages.
+
+## Build phases (in order, move on as soon as each is done)
+1. **Phase 0:** repo set up, download script, the data gate above. Report to the planning chat.
+2. **Phase 1:** pipeline for all ~30 days, grid maps, train/val/test split by day, tests for the pipeline.
+3. **Phase 2:** baselines and metrics. Results table on validation days.
+4. **Phase 3:** PyTorch CNN, tuned on validation days. Compare to baselines.
+5. **Phase 4:** OSM taxiway graph, routing, route scoring (validation days first).
+6. **Phase 5:** final frozen run on the test days (once). Results files committed.
+7. **Phase 6:** README (problem, data, method, results tables, maps, honest limits, credits), CI with tests, optional demo map. Draft resume bullets from the real committed numbers only. Add the facts to resume-facts.md.
+
+## Must-haves vs nice-to-haves
+Must: Phase 0 gate, 3 baselines vs CNN on held-out days, routing comparison with the oracle, results files committed, tests and CI, strong README.
+Nice: ConvLSTM, demo map on GitHub Pages, per-hour error breakdown, comparing routes to the path the aircraft really took.
+

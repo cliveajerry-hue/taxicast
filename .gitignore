@@ -1,0 +1,22 @@
+# Data and large files: never commit
+data/
+raw/
+*.parquet
+*.tar
+*.tar.*
+*.gz
+*.zip
+*.json.gz
+*.pt
+*.pth
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
